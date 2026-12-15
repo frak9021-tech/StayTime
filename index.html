@@ -3,36 +3,62 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>StayTime | رکورد حضور در سایت</title>
+    <title>StayTime — ثبت مدت زمان حضور</title>
     <meta
       name="description"
-      content="رکورد کسی که بیشترین زمان رو داخل این سایت مونده"
+      content="وب‌سایت مینیمال StayTime برای ثبت مدت زمان حضور کاربران، مشاهده تاریخچه نشست‌ها و رتبه‌بندی بر اساس بهترین رکورد شخصی."
     />
-    <meta property="og:title" content="StayTime | رکورد حضور در سایت" />
+    <meta property="og:title" content="StayTime — ثبت مدت زمان حضور" />
     <meta
       property="og:description"
-      content="رکورد کسی که بیشترین زمان رو داخل این سایت مونده"
+      content="ثبت دقیق مدت زمان حضور کاربران و رتبه‌بندی بر اساس بهترین رکورد شخصی."
     />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
-
-    <!-- فونت فارسی Vazirmatn و فونت اعداد JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700&family=Vazirmatn:wght@500;600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-
-    <!-- کتابخانه Supabase نسخه ۲ -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
+    <script>
+      (function () {
+        try {
+          if (localStorage.getItem('staytime_theme') === 'dark') {
+            document.documentElement.classList.add('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
     <style>
       :root {
-        --bg-page: #ffffff;
-        --ink: #0a0a0a;
-        --ink-muted: #525252;
-        --border-color: #0a0a0a;
+        --bg: #ffffff;
+        --bg-subtle: #fafafa;
+        --bg-muted: #f5f5f5;
+        --fg: #000000;
+        --fg-muted: #525252;
+        --fg-subtle: #737373;
+        --border: #e5e5e5;
+        --border-strong: #d4d4d4;
+        --btn-primary-bg: #000000;
+        --btn-primary-fg: #ffffff;
+        --btn-primary-hover: #262626;
+        --btn-outline-hover: #f5f5f5;
+      }
+
+      html.dark {
+        --bg: #000000;
+        --bg-subtle: #0a0a0a;
+        --bg-muted: #171717;
+        --fg: #ffffff;
+        --fg-muted: #a3a3a3;
+        --fg-subtle: #a3a3a3;
+        --border: #262626;
+        --border-strong: #404040;
+        --btn-primary-bg: #ffffff;
+        --btn-primary-fg: #000000;
+        --btn-primary-hover: #e5e5e5;
+        --btn-outline-hover: #171717;
       }
 
       *,
@@ -41,447 +67,2177 @@
         box-sizing: border-box;
       }
 
-      html,
+      html {
+        font-family: "Vazirmatn", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        scroll-behavior: smooth;
+      }
+
       body {
         margin: 0;
-        padding: 0;
-        min-height: 100%;
-        background-color: var(--bg-page);
-        color: var(--ink);
-        font-family: "Vazirmatn", system-ui, -apple-system, sans-serif;
-        -webkit-font-smoothing: antialiased;
-        overflow-x: hidden;
-      }
-
-      .mono-time {
-        font-family: "JetBrains Mono", "Vazirmatn", monospace;
-        font-variant-numeric: tabular-nums;
-        direction: ltr;
-        unicode-bidi: isolate;
-      }
-
-      .page-canvas {
         min-height: 100vh;
-        width: 100%;
-        padding: 48px 20px;
+        background-color: var(--bg);
+        color: var(--fg);
+        -webkit-font-smoothing: antialiased;
+        font-feature-settings: "tnum" 1;
+      }
+
+      ::selection {
+        background-color: var(--fg);
+        color: var(--bg);
+      }
+
+      button,
+      input {
+        font-family: inherit;
+      }
+
+      button {
+        cursor: pointer;
+      }
+
+      button:focus-visible,
+      input:focus-visible {
+        outline: 2px solid var(--fg);
+        outline-offset: 2px;
+      }
+
+      button:disabled {
+        cursor: not-allowed;
+        opacity: 0.5;
+      }
+
+      .hidden {
+        display: none !important;
+      }
+
+      .tabular-nums {
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Header */
+      .site-header {
+        position: sticky;
+        top: 0;
+        z-index: 30;
+        border-bottom: 1px solid var(--border);
+        background-color: var(--bg);
+      }
+
+      .header-inner {
+        max-width: 64rem;
+        margin: 0 auto;
+        height: 3.5rem;
+        padding: 0 1rem;
         display: flex;
         align-items: center;
-        justify-content: center;
+        justify-content: space-between;
+        gap: 2rem;
       }
 
-      .layout-column {
-        width: 100%;
-        max-width: 620px;
-        display: flex;
-        flex-direction: column;
+      @media (min-width: 640px) {
+        .header-inner {
+          padding: 0 1.5rem;
+        }
       }
 
-      /* باکس اول (بزرگ بالایی) */
-      .hero-box {
-        width: 100%;
-        min-height: 220px;
-        border: 2px solid var(--border-color);
-        padding: 36px 28px;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        text-align: center;
-        gap: 18px;
-        margin-bottom: 52px;
-      }
-
-      .hero-title {
-        margin: 0;
-        font-size: clamp(1.25rem, 3vw, 1.65rem);
-        font-weight: 800;
-        line-height: 1.55;
-        color: var(--ink);
-        text-wrap: balance;
-      }
-
-      .hero-timer {
-        font-size: clamp(2.1rem, 5.5vw, 3rem);
+      .brand-btn {
+        border: 0;
+        background: transparent;
+        padding: 0.25rem 0;
+        font-size: 1.125rem;
         font-weight: 700;
-        line-height: 1.1;
-        letter-spacing: 0.04em;
-        color: var(--ink);
+        letter-spacing: -0.02em;
+        color: var(--fg);
+        white-space: nowrap;
+        flex-shrink: 0;
       }
 
-      /* باکس‌های ردیفی تقسیم‌شده (رکورد شما / رکورد نفر اول) */
-      .split-box {
-        width: 100%;
-        min-height: 112px;
-        border: 2px solid var(--border-color);
+      .desktop-nav {
+        display: none;
+        align-items: center;
+        gap: 1.5rem;
+      }
+
+      @media (min-width: 640px) {
+        .desktop-nav {
+          display: flex;
+        }
+      }
+
+      .nav-btn {
+        border: 0;
+        border-bottom: 2px solid transparent;
+        background: transparent;
+        min-height: 2.5rem;
+        padding: 0 0.25rem;
+        font-size: 0.875rem;
+        font-weight: 400;
+        color: var(--fg-muted);
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: color 150ms ease, border-color 150ms ease;
+      }
+
+      .nav-btn:hover {
+        color: var(--fg);
+      }
+
+      .nav-btn.is-active {
+        border-bottom-color: var(--fg);
+        color: var(--fg);
+        font-weight: 600;
+      }
+
+      .theme-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        min-height: 2.5rem;
+        padding: 0.375rem 0.75rem;
+        border: 1px solid var(--border-strong);
+        background-color: var(--bg);
+        color: var(--fg);
+        font-size: 0.75rem;
+        font-weight: 500;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: background-color 150ms ease;
+      }
+
+      .theme-btn:hover {
+        background-color: var(--btn-outline-hover);
+      }
+
+      .theme-icon {
+        width: 0.875rem;
+        height: 0.875rem;
+        flex-shrink: 0;
+      }
+
+      /* Mobile Bottom Navigation */
+      .mobile-nav {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        z-index: 30;
+        border-top: 1px solid var(--border);
+        background-color: var(--bg);
+      }
+
+      @media (min-width: 640px) {
+        .mobile-nav {
+          display: none !important;
+        }
+      }
+
+      .mobile-nav-grid {
         display: grid;
-        grid-template-columns: 145px 1fr;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        height: 3.5rem;
       }
 
-      .split-box + .split-box {
-        margin-top: 24px;
+      .mobile-nav-btn {
+        border: 0;
+        border-top: 2px solid transparent;
+        background: transparent;
+        min-height: 44px;
+        font-size: 0.875rem;
+        font-weight: 400;
+        color: var(--fg-muted);
+        white-space: nowrap;
       }
 
-      .split-label-cell {
-        border-left: 2px solid var(--border-color);
-        padding: 18px 20px;
+      .mobile-nav-btn.is-active {
+        border-top-color: var(--fg);
+        color: var(--fg);
+        font-weight: 600;
+      }
+
+      /* Main Container */
+      .main-container {
+        max-width: 64rem;
+        margin: 0 auto;
+        padding: 0 1rem 6rem;
+      }
+
+      @media (min-width: 640px) {
+        .main-container {
+          padding: 0 1.5rem 3.5rem;
+        }
+      }
+
+      /* Banners & Alerts */
+      .notice-box {
+        margin-top: 1rem;
+        padding: 0.75rem 1rem;
+        border: 1px solid var(--border-strong);
+        background-color: var(--bg-muted);
+        color: var(--fg);
+        font-size: 0.875rem;
         display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+      }
+
+      .notice-close-btn {
+        border: 0;
+        background: transparent;
+        padding: 0.25rem;
+        color: var(--fg);
+        font-size: 0.75rem;
+        font-weight: 500;
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
+
+      /* Center States (Loading, Error, Username Setup) */
+      .center-stage {
+        min-height: calc(100vh - 10rem);
+        display: flex;
+        flex-direction: column;
         align-items: center;
         justify-content: center;
+        padding: 2.5rem 0;
       }
 
-      .split-label-text {
-        font-size: 18px;
-        font-weight: 700;
-        line-height: 1.45;
-        color: var(--ink);
-        text-align: right;
+      .loading-text {
+        font-size: 0.875rem;
+        color: var(--fg-muted);
+      }
+
+      .panel-box {
         width: 100%;
-        max-width: 72px;
+        max-width: 28rem;
+        border: 1px solid var(--border-strong);
+        background-color: var(--bg);
+        padding: 1.5rem;
       }
 
-      .split-value-cell {
-        padding: 18px 24px;
+      @media (min-width: 640px) {
+        .panel-box {
+          padding: 2rem;
+        }
+      }
+
+      .panel-title {
+        margin: 0;
+        font-size: 1.375rem;
+        font-weight: 700;
+        color: var(--fg);
+      }
+
+      .panel-desc {
+        margin: 0.625rem 0 0;
+        font-size: 0.875rem;
+        line-height: 1.7;
+        color: var(--fg-muted);
+      }
+
+      .form-stack {
+        margin-top: 1.5rem;
+        display: flex;
+        flex-direction: column;
+        gap: 1.25rem;
+      }
+
+      .field-label {
+        display: block;
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: var(--fg);
+      }
+
+      .text-input {
+        display: block;
+        width: 100%;
+        min-height: 2.75rem;
+        margin-top: 0.5rem;
+        padding: 0.625rem 0.875rem;
+        border: 1px solid var(--border-strong);
+        background-color: var(--bg);
+        color: var(--fg);
+        font-size: 1rem;
+      }
+
+      .text-input:focus {
+        border-color: var(--fg);
+        outline: none;
+      }
+
+      .field-help {
+        margin: 0.5rem 0 0;
+        font-size: 0.75rem;
+        color: var(--fg-subtle);
+      }
+
+      .btn-primary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        min-height: 3rem;
+        padding: 0.75rem 2rem;
+        border: 1px solid var(--btn-primary-bg);
+        background-color: var(--btn-primary-bg);
+        color: var(--btn-primary-fg);
+        font-size: 1rem;
+        font-weight: 600;
+        white-space: nowrap;
+        transition: background-color 150ms ease;
+      }
+
+      .btn-primary:hover:not(:disabled) {
+        background-color: var(--btn-primary-hover);
+      }
+
+      .btn-primary.full-width {
+        width: 100%;
+        font-size: 0.875rem;
+      }
+
+      .btn-secondary-outline {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        min-height: 3.25rem;
+        min-width: 13rem;
+        padding: 0.875rem 2rem;
+        border: 2px solid var(--fg);
+        background-color: var(--bg);
+        color: var(--fg);
+        font-size: 1rem;
+        font-weight: 600;
+        white-space: nowrap;
+        transition: background-color 150ms ease;
+      }
+
+      .btn-secondary-outline:hover:not(:disabled) {
+        background-color: var(--btn-outline-hover);
+      }
+
+      .btn-small {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        min-height: 2.5rem;
+        padding: 0.5rem 0.875rem;
+        border: 1px solid var(--border-strong);
+        background-color: var(--bg);
+        color: var(--fg);
+        font-size: 0.75rem;
+        font-weight: 500;
+        white-space: nowrap;
+        transition: background-color 150ms ease;
+      }
+
+      .btn-small:hover:not(:disabled) {
+        background-color: var(--btn-outline-hover);
+      }
+
+      .btn-small-solid {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        min-height: 2.5rem;
+        padding: 0.5rem 0.875rem;
+        border: 1px solid var(--btn-primary-bg);
+        background-color: var(--btn-primary-bg);
+        color: var(--btn-primary-fg);
+        font-size: 0.75rem;
+        font-weight: 500;
+        white-space: nowrap;
+        transition: background-color 150ms ease;
+      }
+
+      .btn-small-solid:hover:not(:disabled) {
+        background-color: var(--btn-primary-hover);
+      }
+
+      /* Timer Hero Section */
+      .timer-section {
+        min-height: calc(100dvh - 7rem);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 2.5rem 0;
+      }
+
+      @media (min-width: 640px) {
+        .timer-section {
+          min-height: calc(100vh - 11rem);
+          padding: 4rem 0;
+        }
+      }
+
+      .status-line {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        font-size: 0.75rem;
+        color: var(--fg-subtle);
+      }
+
+      @media (min-width: 640px) {
+        .status-line {
+          font-size: 0.875rem;
+        }
+      }
+
+      .timer-wrap {
+        margin-top: 1.5rem;
+        text-align: center;
+      }
+
+      @media (min-width: 640px) {
+        .timer-wrap {
+          margin-top: 2rem;
+        }
+      }
+
+      .timer-clock {
+        display: block;
+        font-size: clamp(3.5rem, 12vw, 7.5rem);
+        line-height: 1.05;
+        font-weight: 700;
+        letter-spacing: -0.025em;
+        color: var(--fg);
+      }
+
+      .timer-subtext {
+        margin: 0.75rem 0 0;
+        min-height: 1.5rem;
+        font-size: 0.75rem;
+        color: var(--fg-subtle);
+      }
+
+      @media (min-width: 640px) {
+        .timer-subtext {
+          font-size: 0.875rem;
+        }
+      }
+
+      .timer-cta-wrap {
+        margin-top: 2rem;
+      }
+
+      @media (min-width: 640px) {
+        .timer-cta-wrap {
+          margin-top: 2.5rem;
+        }
+      }
+
+      .timer-cta-btn {
+        min-height: 3.25rem;
+        min-width: 13.125rem;
+      }
+
+      .summary-strip {
+        margin-top: 3.5rem;
+        width: 100%;
+        max-width: 42rem;
+        border-top: 1px solid var(--border);
+        padding-top: 2rem;
+      }
+
+      @media (min-width: 640px) {
+        .summary-strip {
+          margin-top: 4rem;
+        }
+      }
+
+      .summary-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1.5rem;
+        text-align: center;
+      }
+
+      @media (min-width: 640px) {
+        .summary-grid {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+      }
+
+      .summary-label {
+        margin: 0;
+        font-size: 0.75rem;
+        color: var(--fg-subtle);
+      }
+
+      .summary-value {
+        margin: 0.375rem 0 0;
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: var(--fg);
+      }
+
+      @media (min-width: 640px) {
+        .summary-value {
+          font-size: 1.5rem;
+        }
+      }
+
+      .summary-caption {
+        margin: 0.25rem 0 0;
+        font-size: 0.75rem;
+        color: var(--fg-subtle);
+      }
+
+      .summary-history-cell {
+        grid-column: span 2 / span 2;
         display: flex;
         align-items: center;
         justify-content: center;
+        border-top: 1px solid var(--border);
+        padding-top: 1rem;
       }
 
-      .split-value-time {
-        font-size: clamp(1.5rem, 4vw, 2.05rem);
+      @media (min-width: 640px) {
+        .summary-history-cell {
+          grid-column: span 1 / span 1;
+          border-top: 0;
+          border-right: 1px solid var(--border);
+          padding-top: 0;
+          padding-right: 1.5rem;
+        }
+      }
+
+      .link-underline-btn {
+        min-height: 2.75rem;
+        padding: 0.5rem;
+        border: 0;
+        border-bottom: 1px solid var(--border-strong);
+        background: transparent;
+        color: var(--fg);
+        font-size: 0.875rem;
+        font-weight: 500;
+        white-space: nowrap;
+        transition: border-color 150ms ease;
+      }
+
+      .link-underline-btn:hover {
+        border-bottom-color: var(--fg);
+      }
+
+      /* Leaderboard & History Sections */
+      .data-section {
+        padding: 2.5rem 0;
+      }
+
+      .data-section.with-top-border {
+        border-top: 1px solid var(--border);
+      }
+
+      @media (min-width: 640px) {
+        .data-section {
+          padding: 3rem 0;
+        }
+      }
+
+      .section-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+      }
+
+      .section-title {
+        margin: 0;
+        font-size: 1.25rem;
         font-weight: 700;
-        color: var(--ink);
-        letter-spacing: 0.04em;
+        color: var(--fg);
       }
 
-      @media (max-width: 540px) {
-        .page-canvas {
-          padding: 28px 16px;
+      @media (min-width: 640px) {
+        .section-title {
+          font-size: 1.5rem;
+        }
+      }
+
+      .section-subtitle {
+        margin: 0.375rem 0 0;
+        font-size: 0.75rem;
+        color: var(--fg-subtle);
+      }
+
+      @media (min-width: 640px) {
+        .section-subtitle {
+          font-size: 0.875rem;
+        }
+      }
+
+      .section-actions {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+
+      .table-wrap {
+        margin-top: 1.5rem;
+        overflow-x: auto;
+        border: 1px solid var(--border);
+      }
+
+      .data-table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: right;
+        font-size: 0.875rem;
+      }
+
+      .data-table thead tr {
+        border-bottom: 1px solid var(--border);
+        background-color: var(--bg-subtle);
+        font-size: 0.75rem;
+        color: var(--fg-muted);
+      }
+
+      .data-table th {
+        padding: 0.75rem 1rem;
+        font-weight: 500;
+      }
+
+      .data-table td {
+        padding: 0.875rem 1rem;
+      }
+
+      .data-table tbody tr {
+        border-bottom: 1px solid var(--border);
+        background-color: var(--bg);
+      }
+
+      .data-table tbody tr:last-child {
+        border-bottom: 0;
+      }
+
+      .data-table tbody tr:hover {
+        background-color: var(--bg-subtle);
+      }
+
+      .data-table tbody tr.is-highlighted {
+        background-color: var(--bg-muted);
+        font-weight: 600;
+      }
+
+      .col-left {
+        text-align: left;
+      }
+
+      .col-desktop-only {
+        display: none;
+      }
+
+      @media (min-width: 640px) {
+        .col-desktop-only {
+          display: table-cell;
+        }
+      }
+
+      .cell-sub {
+        display: block;
+        margin-top: 0.125rem;
+        font-size: 0.75rem;
+        font-weight: 400;
+        color: var(--fg-subtle);
+      }
+
+      .inline-tag {
+        margin-right: 0.5rem;
+        font-size: 0.75rem;
+        font-weight: 400;
+        color: var(--fg-subtle);
+      }
+
+      .empty-box {
+        margin-top: 1.5rem;
+        border: 1px solid var(--border);
+        padding: 2.5rem 1.5rem;
+        text-align: center;
+      }
+
+      .empty-text {
+        margin: 0;
+        font-size: 0.875rem;
+        color: var(--fg-muted);
+      }
+
+      .skeleton-stack {
+        margin-top: 1.5rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+      }
+
+      .skeleton-row {
+        height: 3rem;
+        width: 100%;
+        border: 1px solid var(--border);
+        background-color: var(--bg-muted);
+      }
+
+      /* History Responsive Switch */
+      .history-desktop {
+        display: none;
+      }
+
+      .history-mobile {
+        margin-top: 1.5rem;
+        border: 1px solid var(--border);
+      }
+
+      @media (min-width: 768px) {
+        .history-desktop {
+          display: block;
         }
 
-        .hero-box {
-          min-height: 184px;
-          padding: 26px 18px;
-          margin-bottom: 36px;
+        .history-mobile {
+          display: none;
         }
+      }
 
-        .split-box {
-          min-height: 96px;
-          grid-template-columns: 110px 1fr;
+      .history-mobile-item {
+        padding: 1rem;
+        border-bottom: 1px solid var(--border);
+        background-color: var(--bg);
+      }
+
+      .history-mobile-item:last-child {
+        border-bottom: 0;
+      }
+
+      .history-mobile-item.is-active {
+        background-color: var(--bg-muted);
+      }
+
+      .history-mobile-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        font-size: 0.875rem;
+        font-weight: 600;
+      }
+
+      .history-mobile-dates {
+        margin-top: 0.5rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+        font-size: 0.75rem;
+        color: var(--fg-muted);
+      }
+
+      .spin {
+        animation: staytime-spin 1s linear infinite;
+      }
+
+      @keyframes staytime-spin {
+        from {
+          transform: rotate(0deg);
         }
-
-        .split-box + .split-box {
-          margin-top: 18px;
-        }
-
-        .split-label-cell {
-          padding: 14px 12px;
-        }
-
-        .split-label-text {
-          font-size: 16px;
-        }
-
-        .split-value-cell {
-          padding: 14px 16px;
+        to {
+          transform: rotate(360deg);
         }
       }
     </style>
   </head>
   <body>
-    <main class="page-canvas">
-      <div class="layout-column">
-        <!-- باکس اول -->
-        <section class="hero-box" aria-label="زمان حضور فعلی">
-          <h1 class="hero-title">رکورد کسی که بیشترین زمان رو داخل این سایت مونده</h1>
-          <div id="live-timer" class="hero-timer mono-time">00:00:00</div>
-        </section>
+    <header class="site-header">
+      <div class="header-inner">
+        <button id="brand-btn" type="button" dir="ltr" class="brand-btn">
+          StayTime
+        </button>
 
-        <!-- باکس دوم: رکورد شما -->
-        <section class="split-box" aria-label="رکورد شما">
-          <div class="split-label-cell">
-            <span class="split-label-text">رکورد شما</span>
-          </div>
-          <div class="split-value-cell">
-            <span id="your-record" class="split-value-time mono-time">00:00:00</span>
-          </div>
-        </section>
+        <nav id="desktop-nav" aria-label="ناوبری اصلی" class="desktop-nav hidden">
+          <button type="button" data-tab="timer" class="nav-btn is-active" aria-current="page">
+            تایمر
+          </button>
+          <button type="button" data-tab="leaderboard" class="nav-btn">
+            رتبه‌بندی
+          </button>
+          <button type="button" data-tab="history" class="nav-btn">
+            تاریخچه
+          </button>
+        </nav>
 
-        <!-- باکس سوم: رکورد نفر اول -->
-        <section class="split-box" aria-label="رکورد نفر اول">
-          <div class="split-label-cell">
-            <span class="split-label-text">رکورد نفر اول</span>
-          </div>
-          <div class="split-value-cell">
-            <span id="first-record" class="split-value-time mono-time">00:00:00</span>
-          </div>
-        </section>
+        <button id="theme-toggle-btn" type="button" class="theme-btn" aria-label="تغییر به تم مشکی">
+          <svg id="theme-icon-moon" class="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+          </svg>
+          <svg id="theme-icon-sun" class="theme-icon hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+          </svg>
+          <span id="theme-label">تم مشکی</span>
+        </button>
       </div>
+    </header>
+
+    <nav id="mobile-nav" aria-label="ناوبری موبایل" class="mobile-nav hidden">
+      <div class="mobile-nav-grid">
+        <button type="button" data-tab="timer" class="mobile-nav-btn is-active" aria-current="page">
+          تایمر
+        </button>
+        <button type="button" data-tab="leaderboard" class="mobile-nav-btn">
+          رتبه‌بندی
+        </button>
+        <button type="button" data-tab="history" class="mobile-nav-btn">
+          تاریخچه
+        </button>
+      </div>
+    </nav>
+
+    <main class="main-container">
+      <div id="offline-banner" role="status" class="notice-box hidden">
+        <span>اتصال اینترنت برقرار نیست. نشست فعال شما در سرور محفوظ است و پس از اتصال مجدد بازیابی می‌شود.</span>
+      </div>
+
+      <div id="action-notice" role="alert" class="notice-box hidden">
+        <span id="action-notice-text"></span>
+        <button id="action-notice-close" type="button" class="notice-close-btn">بستن</button>
+      </div>
+
+      <!-- Loading View -->
+      <section id="loading-view" aria-live="polite" class="center-stage">
+        <p class="loading-text">در حال اتصال به StayTime...</p>
+      </section>
+
+      <!-- Init Error View -->
+      <section id="init-error-view" aria-label="خطای اتصال" class="center-stage hidden">
+        <div class="panel-box" style="text-align: center;">
+          <h1 class="panel-title">خطا در اتصال</h1>
+          <p id="init-error-text" class="panel-desc"></p>
+          <div style="margin-top: 1.25rem;">
+            <button id="retry-init-btn" type="button" class="btn-primary">تلاش مجدد</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Username Setup View -->
+      <section id="username-view" aria-labelledby="username-setup-heading" class="center-stage hidden">
+        <div class="panel-box">
+          <h1 id="username-setup-heading" class="panel-title">ایجاد پروفایل StayTime</h1>
+          <p class="panel-desc">
+            برای ثبت نشست‌های حضور و نمایش نام شما در جدول رتبه‌بندی، یک نام کاربری یکتا انتخاب کنید.
+          </p>
+
+          <form id="username-form" novalidate class="form-stack">
+            <div>
+              <label for="username-input" class="field-label">نام کاربری</label>
+              <input
+                id="username-input"
+                name="username"
+                type="text"
+                autocomplete="username"
+                dir="auto"
+                placeholder="مثلاً: sara_dev"
+                maxlength="24"
+                aria-describedby="username-help"
+                class="text-input"
+              />
+              <p id="username-help" class="field-help">
+                ۳ تا ۲۴ کاراکتر، شامل حروف فارسی یا انگلیسی، اعداد و _ - . (بدون فاصله)
+              </p>
+            </div>
+
+            <p id="username-error" role="alert" class="notice-box hidden" style="margin-top: 0;"></p>
+
+            <button id="username-submit-btn" type="submit" class="btn-primary full-width">
+              ثبت نام کاربری و شروع
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- Main Timer Section -->
+      <section id="timer-section" aria-label="تایمر حضور" class="timer-section hidden">
+        <div class="status-line">
+          <span id="timer-username-text"></span>
+          <span aria-hidden="true">·</span>
+          <span id="timer-status-text">آماده شروع نشست</span>
+        </div>
+
+        <div class="timer-wrap">
+          <time id="presence-timer" data-testid="presence-timer" dir="ltr" class="tabular-nums timer-clock">
+            00:00:00
+          </time>
+          <p id="timer-subtext" class="timer-subtext">
+            برای ثبت حضور روی دکمه زیر کلیک کنید
+          </p>
+        </div>
+
+        <div class="timer-cta-wrap">
+          <button id="session-cta-btn" type="button" class="btn-primary timer-cta-btn">
+            شروع حضور
+          </button>
+        </div>
+
+        <div class="summary-strip">
+          <div class="summary-grid">
+            <div>
+              <p class="summary-label">بهترین رکورد شخصی</p>
+              <p id="best-record-value" data-testid="best-record-value" dir="ltr" class="tabular-nums summary-value">
+                00:00:00
+              </p>
+              <p id="best-record-persian" class="summary-caption">۰ ثانیه</p>
+            </div>
+
+            <div>
+              <p class="summary-label">نشست‌های تکمیل‌شده</p>
+              <p id="completed-count-value" data-testid="completed-count-value" class="tabular-nums summary-value">
+                ۰
+              </p>
+              <p class="summary-caption">نشست ثبت‌شده</p>
+            </div>
+
+            <div class="summary-history-cell">
+              <button id="open-history-btn" type="button" class="link-underline-btn">
+                مشاهده تاریخچه نشست‌ها
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Leaderboard Section -->
+      <section id="leaderboard-section" aria-labelledby="leaderboard-heading" class="data-section with-top-border hidden">
+        <div class="section-header">
+          <div>
+            <h2 id="leaderboard-heading" class="section-title">جدول رتبه‌بندی</h2>
+            <p class="section-subtitle">رتبه‌بندی کاربران بر اساس بیشترین رکورد یک نشست</p>
+          </div>
+          <button id="refresh-leaderboard-btn" type="button" aria-label="به‌روزرسانی جدول رتبه‌بندی" class="btn-small">
+            <svg id="leaderboard-refresh-icon" class="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+              <path d="M21 3v5h-5" />
+              <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+              <path d="M8 16H3v5" />
+            </svg>
+            <span>به‌روزرسانی</span>
+          </button>
+        </div>
+
+        <div id="leaderboard-error" role="alert" class="notice-box hidden">
+          <span id="leaderboard-error-text"></span>
+          <button id="leaderboard-retry-btn" type="button" class="btn-small">تلاش مجدد</button>
+        </div>
+
+        <div id="leaderboard-loading" aria-label="در حال بارگذاری رتبه‌بندی" class="skeleton-stack hidden">
+          <div class="skeleton-row"></div>
+          <div class="skeleton-row"></div>
+          <div class="skeleton-row"></div>
+        </div>
+
+        <div id="leaderboard-empty" class="empty-box hidden">
+          <p class="empty-text">هنوز هیچ رکوردی در رتبه‌بندی ثبت نشده است.</p>
+        </div>
+
+        <div id="leaderboard-table-wrap" class="table-wrap hidden">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">رتبه</th>
+                <th scope="col">نام کاربری</th>
+                <th scope="col" class="col-desktop-only">نشست‌های تکمیل‌شده</th>
+                <th scope="col" class="col-left">بهترین رکورد</th>
+              </tr>
+            </thead>
+            <tbody id="leaderboard-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- History Section -->
+      <section id="history-section" aria-labelledby="history-heading" class="data-section hidden">
+        <div class="section-header">
+          <div>
+            <h1 id="history-heading" class="section-title">تاریخچه نشست‌ها</h1>
+            <p class="section-subtitle">
+              <span>بهترین رکورد: <span id="history-best-clock" dir="ltr" class="tabular-nums">00:00:00</span></span>
+              <span aria-hidden="true"> · </span>
+              <span>نشست‌های تکمیل‌شده: <span id="history-completed-count" class="tabular-nums">۰</span></span>
+            </p>
+          </div>
+
+          <div class="section-actions">
+            <button id="refresh-history-btn" type="button" aria-label="به‌روزرسانی تاریخچه" class="btn-small">
+              <svg id="history-refresh-icon" class="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+                <path d="M21 3v5h-5" />
+                <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+                <path d="M8 16H3v5" />
+              </svg>
+              <span>به‌روزرسانی</span>
+            </button>
+
+            <button id="back-to-timer-btn" type="button" class="btn-small-solid">
+              <svg class="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14" />
+                <path d="m12 5 7 7-7 7" />
+              </svg>
+              <span>بازگشت به تایمر</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="history-error" role="alert" class="notice-box hidden">
+          <span id="history-error-text"></span>
+          <button id="history-retry-btn" type="button" class="btn-small">تلاش مجدد</button>
+        </div>
+
+        <div id="history-loading" aria-label="در حال بارگذاری تاریخچه" class="skeleton-stack hidden">
+          <div class="skeleton-row"></div>
+          <div class="skeleton-row"></div>
+          <div class="skeleton-row"></div>
+        </div>
+
+        <div id="history-empty" class="empty-box hidden">
+          <p class="empty-text">هنوز هیچ نشستی برای شما ثبت نشده است.</p>
+          <div style="margin-top: 1rem;">
+            <button id="history-empty-start-btn" type="button" class="btn-primary">
+              رفتن به تایمر و شروع حضور
+            </button>
+          </div>
+        </div>
+
+        <div id="history-desktop-wrap" class="table-wrap history-desktop hidden">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">شماره نشست</th>
+                <th scope="col">تاریخ شروع</th>
+                <th scope="col">تاریخ پایان</th>
+                <th scope="col" class="col-left">مدت زمان نشست</th>
+              </tr>
+            </thead>
+            <tbody id="history-tbody"></tbody>
+          </table>
+        </div>
+
+        <div id="history-mobile-list" class="history-mobile hidden"></div>
+      </section>
     </main>
 
-    <script>
-      // =========================================================================
-      // تنظیمات Supabase
-      // =========================================================================
-      const SUPABASE_URL = "https://oiqlhetaphypxprjbtyb.supabase.co";
-      const SUPABASE_ANON_KEY = "sb_publishable_i8HSn9dPhVIiJImGxXTtsQ_qEIVTXfQ";
+    <script type="module">
+      import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 
-      const STORAGE_KEY = "staytime_single_record_v1";
-      const HIDDEN_GRACE_MS = 15000;
+      // =========================================================
+      // 1. Supabase Configuration (Publishable Key Only)
+      // =========================================================
+      const SUPABASE_URL = 'https://lidnopdeoqjtkyznrigu.supabase.co';
+      const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_0qyK-o4820_gqfYoSwJk-A_CWVFSk_n';
 
-      const els = {
-        liveTimer: document.getElementById("live-timer"),
-        yourRecord: document.getElementById("your-record"),
-        firstRecord: document.getElementById("first-record"),
-      };
+      const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+        auth: {
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: false,
+        },
+      });
 
-      let supabaseClient = null;
-      let hasSupabaseSession = false;
-      let isRunning = false;
-      let accumulatedMs = 0;
-      let segmentStartMs = null;
-      let tickIntervalId = null;
-      let hiddenGraceId = null;
-      let hiddenSinceMs = null;
-      let personalBestSeconds = loadPersonalBest();
-      let siteFirstRecordSeconds = 0;
+      const THEME_STORAGE_KEY = 'staytime_theme';
+      const SERVER_OFFSET_STORAGE_KEY = 'staytime_server_offset_ms';
 
-      function loadPersonalBest() {
+      // =========================================================
+      // 2. Time & Pure Calculation Utilities
+      // =========================================================
+      const PERSIAN_NUMBER_FORMAT = new Intl.NumberFormat('fa-IR');
+      const PERSIAN_DATE_TIME_FORMAT = new Intl.DateTimeFormat('fa-IR', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false,
+      });
+
+      function toTwoDigits(value) {
+        return String(Math.max(0, Math.floor(value))).padStart(2, '0');
+      }
+
+      function toPersianDigits(value) {
+        return PERSIAN_NUMBER_FORMAT.format(Math.max(0, Math.floor(value)));
+      }
+
+      function formatDurationClock(totalSeconds) {
+        const safe = Number.isFinite(totalSeconds) ? Math.max(0, Math.floor(totalSeconds)) : 0;
+        const hours = Math.floor(safe / 3600);
+        const minutes = Math.floor((safe % 3600) / 60);
+        const seconds = safe % 60;
+        return `${toTwoDigits(hours)}:${toTwoDigits(minutes)}:${toTwoDigits(seconds)}`;
+      }
+
+      function formatDurationPersian(totalSeconds) {
+        const safe = Number.isFinite(totalSeconds) ? Math.max(0, Math.floor(totalSeconds)) : 0;
+        if (safe === 0) return '۰ ثانیه';
+        const hours = Math.floor(safe / 3600);
+        const minutes = Math.floor((safe % 3600) / 60);
+        const seconds = safe % 60;
+        const parts = [];
+        if (hours > 0) parts.push(`${toPersianDigits(hours)} ساعت`);
+        if (minutes > 0) parts.push(`${toPersianDigits(minutes)} دقیقه`);
+        if (seconds > 0 || parts.length === 0) parts.push(`${toPersianDigits(seconds)} ثانیه`);
+        return parts.join(' و ');
+      }
+
+      function formatPersianDateTime(isoString) {
+        if (!isoString) return '—';
+        const ts = Date.parse(isoString);
+        if (!Number.isFinite(ts)) return '—';
+        return PERSIAN_DATE_TIME_FORMAT.format(new Date(ts)).replace(/[,،]\s*/g, ' · ');
+      }
+
+      function computeElapsedSeconds(startedAtIso, nowMs, serverOffsetMs = 0) {
+        const startedMs = Date.parse(startedAtIso);
+        if (!Number.isFinite(startedMs) || !Number.isFinite(nowMs)) return 0;
+        const offset = Number.isFinite(serverOffsetMs) ? serverOffsetMs : 0;
+        return Math.max(0, Math.floor((nowMs + offset - startedMs) / 1000));
+      }
+
+      function isSessionCompleted(session) {
+        return (
+          session.ended_at !== null &&
+          session.duration_seconds !== null &&
+          Number.isFinite(session.duration_seconds) &&
+          session.duration_seconds >= 0
+        );
+      }
+
+      function calculateBestRecordSeconds(sessions) {
+        let best = 0;
+        for (const s of sessions) {
+          if (isSessionCompleted(s) && s.duration_seconds > best) {
+            best = s.duration_seconds;
+          }
+        }
+        return best;
+      }
+
+      function countCompletedSessions(sessions) {
+        let count = 0;
+        for (const s of sessions) {
+          if (isSessionCompleted(s)) count += 1;
+        }
+        return count;
+      }
+
+      function rankLeaderboard(entries) {
+        // Explicitly omit total_seconds and sort strictly by best_session descending
+        const sanitized = (Array.isArray(entries) ? entries : []).map((entry) => ({
+          user_id: entry.user_id,
+          username: entry.username || 'کاربر ناشناس',
+          total_sessions: Math.max(0, Number(entry.total_sessions ?? 0) || 0),
+          best_session: Math.max(0, Number(entry.best_session ?? 0) || 0),
+        }));
+
+        sanitized.sort((a, b) => {
+          if (b.best_session !== a.best_session) return b.best_session - a.best_session;
+          if (b.total_sessions !== a.total_sessions) return b.total_sessions - a.total_sessions;
+          return a.username.localeCompare(b.username, 'fa');
+        });
+
+        return sanitized.map((item, idx) => ({
+          rank: idx + 1,
+          user_id: item.user_id,
+          username: item.username,
+          total_sessions: item.total_sessions,
+          best_session: item.best_session,
+        }));
+      }
+
+      const USERNAME_PATTERN = /^[\p{L}\p{N}_.-]+$/u;
+
+      function validateUsername(raw) {
+        const normalized = raw.trim();
+        if (!normalized) {
+          return { valid: false, normalized, error: 'لطفاً یک نام کاربری وارد کنید.' };
+        }
+        if (normalized.length < 3) {
+          return { valid: false, normalized, error: 'نام کاربری باید حداقل ۳ کاراکتر باشد.' };
+        }
+        if (normalized.length > 24) {
+          return { valid: false, normalized, error: 'نام کاربری نمی‌تواند بیشتر از ۲۴ کاراکتر باشد.' };
+        }
+        if (!USERNAME_PATTERN.test(normalized)) {
+          return {
+            valid: false,
+            normalized,
+            error: 'نام کاربری فقط می‌تواند شامل حروف، اعداد و کاراکترهای _ - . باشد (بدون فاصله).',
+          };
+        }
+        return { valid: true, normalized };
+      }
+
+      function isNetworkError(error) {
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) return true;
+        const msg =
+          error instanceof Error
+            ? error.message
+            : error && typeof error === 'object' && 'message' in error
+              ? String(error.message)
+              : String(error ?? '');
+        const lower = msg.toLowerCase();
+        return (
+          lower.includes('failed to fetch') ||
+          lower.includes('networkerror') ||
+          lower.includes('network request failed') ||
+          lower.includes('load failed') ||
+          (lower.includes('fetch') && lower.includes('err'))
+        );
+      }
+
+      function mapSupabaseError(error, context) {
+        if (isNetworkError(error)) {
+          return 'اتصال اینترنت یا دسترسی به سرور برقرار نیست. لطفاً اتصال خود را بررسی کرده و دوباره تلاش کنید.';
+        }
+
+        const errObj = error && typeof error === 'object' ? error : {};
+        const code = errObj.code ?? errObj.error_code ?? '';
+        const message = String(errObj.message ?? '').toLowerCase();
+        const details = String(errObj.details ?? '').toLowerCase();
+
+        if (context === 'profile_create') {
+          if (code === '23505' || message.includes('duplicate') || message.includes('unique')) {
+            return 'این نام کاربری قبلاً انتخاب شده است. لطفاً نام دیگری وارد کنید.';
+          }
+          return 'خطا در ایجاد پروفایل کاربری. لطفاً دوباره تلاش کنید.';
+        }
+
+        if (context === 'profile_fetch') {
+          if (code === 'PGRST116') {
+            return 'پروفایل کاربری یافت نشد. لطفاً نام کاربری خود را ثبت کنید.';
+          }
+          return 'خطا در دریافت اطلاعات پروفایل از سرور.';
+        }
+
+        if (context === 'auth') {
+          if (
+            code === 'anonymous_provider_disabled' ||
+            message.includes('anonymous sign-ins are disabled') ||
+            message.includes('anonymous_provider_disabled')
+          ) {
+            return 'ورود ناشناس در پروژه Supabase غیرفعال است. لطفاً در پنل Supabase بخش Authentication سپس Providers گزینه Anonymous Sign-Ins را فعال کنید.';
+          }
+          return 'خطا در احراز هویت ناشناس. لطفاً صفحه را بازآوری کنید.';
+        }
+
+        if (context === 'session_start') {
+          if (
+            code === '23505' ||
+            message.includes('one_active_session_per_user') ||
+            details.includes('one_active_session_per_user') ||
+            message.includes('active session')
+          ) {
+            return 'شما هم‌اکنون یک نشست فعال دارید. نشست قبلی بازیابی شد.';
+          }
+          if (message.includes('profile') || code === '23503') {
+            return 'ابتدا باید پروفایل و نام کاربری خود را ثبت کنید.';
+          }
+          return 'خطا در شروع نشست حضور. لطفاً دوباره تلاش کنید.';
+        }
+
+        if (context === 'session_end') {
+          if (message.includes('not found') || code === 'PGRST116') {
+            return 'نشست فعال برای پایان یافتن پیدا نشد.';
+          }
+          return 'خطا در پایان دادن نشست. اطلاعات نشست شما محفوظ است، دوباره تلاش کنید.';
+        }
+
+        if (context === 'leaderboard') {
+          return 'خطا در دریافت جدول رتبه‌بندی از سرور. لطفاً دوباره تلاش کنید.';
+        }
+
+        if (context === 'sessions_fetch') {
+          return 'خطا در دریافت تاریخچه نشست‌ها از سرور.';
+        }
+
+        return 'خطا در برقراری ارتباط با Supabase. لطفاً دوباره تلاش کنید.';
+      }
+
+      // =========================================================
+      // 3. Supabase Data Helpers
+      // =========================================================
+      function getStoredServerOffsetMs() {
         try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) return 0;
-          const parsed = JSON.parse(raw);
-          return Math.max(0, Math.floor(Number(parsed.bestSeconds) || 0));
+          const val = Number(localStorage.getItem(SERVER_OFFSET_STORAGE_KEY));
+          return Number.isFinite(val) ? val : 0;
         } catch {
           return 0;
         }
       }
 
-      function savePersonalBest(seconds) {
+      function saveServerOffsetMs(offsetMs) {
+        if (!Number.isFinite(offsetMs)) return;
         try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify({ bestSeconds: seconds }));
-        } catch {
-          // نادیده گرفتن محدودیت ذخیره‌سازی مرورگر
-        }
+          localStorage.setItem(SERVER_OFFSET_STORAGE_KEY, String(Math.round(offsetMs)));
+        } catch {}
       }
 
-      function formatDurationHMS(totalSeconds) {
-        const safe = Math.max(0, Math.floor(Number(totalSeconds) || 0));
-        const h = Math.floor(safe / 3600);
-        const m = Math.floor((safe % 3600) / 60);
-        const s = safe % 60;
-        return [
-          String(h).padStart(2, "0"),
-          String(m).padStart(2, "0"),
-          String(s).padStart(2, "0"),
-        ].join(":");
-      }
-
-      function getCurrentElapsedSeconds() {
-        const currentSegment = segmentStartMs != null ? Date.now() - segmentStartMs : 0;
-        return Math.max(0, Math.floor((accumulatedMs + currentSegment) / 1000));
-      }
-
-      function renderUI() {
-        const liveSec = isRunning ? getCurrentElapsedSeconds() : 0;
-        const yourBest = Math.max(personalBestSeconds, liveSec);
-        const firstBest = Math.max(siteFirstRecordSeconds, yourBest);
-
-        els.liveTimer.textContent = formatDurationHMS(liveSec);
-        els.yourRecord.textContent = formatDurationHMS(yourBest);
-        els.firstRecord.textContent = formatDurationHMS(firstBest);
-      }
-
-      async function callSupabaseRpc(fnName) {
-        if (!supabaseClient || !hasSupabaseSession) return false;
+      function extractJwtIatMs(accessToken) {
+        if (!accessToken) return null;
         try {
-          const { error } = await supabaseClient.rpc(fnName);
-          return !error;
+          const parts = accessToken.split('.');
+          if (parts.length < 2) return null;
+          const b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+          const padded = b64 + '='.repeat((4 - (b64.length % 4)) % 4);
+          const payload = JSON.parse(atob(padded));
+          return typeof payload.iat === 'number' && Number.isFinite(payload.iat)
+            ? payload.iat * 1000
+            : null;
         } catch {
-          return false;
+          return null;
         }
       }
 
-      function startSession() {
-        if (isRunning) return;
-        isRunning = true;
-        accumulatedMs = 0;
-        segmentStartMs = document.visibilityState === "visible" ? Date.now() : null;
-        hiddenSinceMs = null;
+      async function ensureAnonymousSession() {
+        const { data: currentData, error: currentError } = await supabase.auth.getSession();
+        if (currentError) throw currentError;
+        if (currentData.session?.user) {
+          return {
+            user: currentData.session.user,
+            serverOffsetMs: getStoredServerOffsetMs(),
+          };
+        }
 
-        renderUI();
-        if (tickIntervalId) clearInterval(tickIntervalId);
-        tickIntervalId = setInterval(() => {
-          if (isRunning && document.visibilityState === "visible") {
-            renderUI();
-          }
-        }, 1000);
+        const { data: anonData, error: anonError } = await supabase.auth.signInAnonymously();
+        if (anonError || !anonData.user) {
+          throw anonError ?? new Error('Anonymous sign-in returned no user');
+        }
 
-        callSupabaseRpc("start_session");
+        let serverOffsetMs = getStoredServerOffsetMs();
+        const iatMs = extractJwtIatMs(anonData.session?.access_token);
+        if (iatMs !== null) {
+          const candidate = iatMs - Date.now();
+          serverOffsetMs = Math.abs(candidate) > 2000 ? candidate : 0;
+          saveServerOffsetMs(serverOffsetMs);
+        }
+
+        return { user: anonData.user, serverOffsetMs };
       }
 
-      function endSession() {
-        if (!isRunning) return;
-
-        if (tickIntervalId) {
-          clearInterval(tickIntervalId);
-          tickIntervalId = null;
-        }
-        if (hiddenGraceId) {
-          clearTimeout(hiddenGraceId);
-          hiddenGraceId = null;
-        }
-
-        const finalSeconds = getCurrentElapsedSeconds();
-        isRunning = false;
-        accumulatedMs = 0;
-        segmentStartMs = null;
-        hiddenSinceMs = null;
-
-        if (finalSeconds > personalBestSeconds) {
-          personalBestSeconds = finalSeconds;
-          savePersonalBest(personalBestSeconds);
-        }
-
-        renderUI();
-
-        if (supabaseClient && hasSupabaseSession) {
-          callSupabaseRpc("end_session").then((ok) => {
-            if (ok) fetchTopLeaderboardRecord();
-          });
-        }
+      async function fetchProfile(userId) {
+        const { data, error } = await supabase
+          .from('profiles')
+          .select('id, username, created_at')
+          .eq('id', userId)
+          .maybeSingle();
+        if (error) throw error;
+        return data;
       }
 
-      function handleVisibilityChange() {
-        if (document.visibilityState === "hidden") {
-          if (!isRunning) return;
-          if (segmentStartMs != null) {
-            accumulatedMs += Date.now() - segmentStartMs;
-            segmentStartMs = null;
+      async function createProfile(userId, username) {
+        const { data, error } = await supabase
+          .from('profiles')
+          .insert({ id: userId, username })
+          .select('id, username, created_at')
+          .single();
+        if (error || !data) throw error ?? new Error('Failed to create profile');
+        return data;
+      }
+
+      async function fetchUserSessions(userId) {
+        const { data, error } = await supabase
+          .from('sessions')
+          .select('id, user_id, started_at, ended_at, duration_seconds, created_at')
+          .eq('user_id', userId)
+          .order('started_at', { ascending: false });
+        if (error) throw error;
+        return data ?? [];
+      }
+
+      async function fetchActiveSession(userId) {
+        const { data, error } = await supabase
+          .from('sessions')
+          .select('id, user_id, started_at, ended_at, duration_seconds, created_at')
+          .eq('user_id', userId)
+          .is('ended_at', null)
+          .order('started_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (error) throw error;
+        return data;
+      }
+
+      function extractSessionId(rpcData) {
+        if (typeof rpcData === 'number' && Number.isFinite(rpcData)) return rpcData;
+        if (typeof rpcData === 'string' && /^\d+$/.test(rpcData)) return Number(rpcData);
+        if (Array.isArray(rpcData) && rpcData.length > 0) return extractSessionId(rpcData[0]);
+        if (rpcData && typeof rpcData === 'object') {
+          for (const key of ['id', 'session_id', 'start_session']) {
+            const val = rpcData[key];
+            if (typeof val === 'number' && Number.isFinite(val)) return val;
+            if (typeof val === 'string' && /^\d+$/.test(val)) return Number(val);
           }
-          hiddenSinceMs = Date.now();
-          if (tickIntervalId) {
-            clearInterval(tickIntervalId);
-            tickIntervalId = null;
-          }
-          if (hiddenGraceId) clearTimeout(hiddenGraceId);
-          hiddenGraceId = setTimeout(() => {
-            if (document.visibilityState === "hidden" && isRunning) {
-              endSession();
+        }
+        return null;
+      }
+
+      function extractDurationSeconds(rpcData) {
+        if (typeof rpcData === 'number' && Number.isFinite(rpcData)) {
+          return Math.max(0, Math.floor(rpcData));
+        }
+        if (typeof rpcData === 'string' && /^\d+$/.test(rpcData)) {
+          return Math.max(0, Number(rpcData));
+        }
+        if (Array.isArray(rpcData) && rpcData.length > 0) {
+          return extractDurationSeconds(rpcData[0]);
+        }
+        if (rpcData && typeof rpcData === 'object') {
+          for (const key of ['duration_seconds', 'end_session', 'duration']) {
+            const val = rpcData[key];
+            if (typeof val === 'number' && Number.isFinite(val)) {
+              return Math.max(0, Math.floor(val));
             }
-          }, HIDDEN_GRACE_MS);
-          return;
-        }
-
-        if (document.visibilityState === "visible") {
-          if (hiddenGraceId) {
-            clearTimeout(hiddenGraceId);
-            hiddenGraceId = null;
-          }
-
-          if (isRunning && hiddenSinceMs != null && Date.now() - hiddenSinceMs >= HIDDEN_GRACE_MS) {
-            endSession();
-            startSession();
-            return;
-          }
-
-          hiddenSinceMs = null;
-          if (!isRunning) {
-            startSession();
-            return;
-          }
-
-          if (segmentStartMs == null) {
-            segmentStartMs = Date.now();
-          }
-          renderUI();
-          if (tickIntervalId) clearInterval(tickIntervalId);
-          tickIntervalId = setInterval(() => {
-            if (isRunning && document.visibilityState === "visible") {
-              renderUI();
+            if (typeof val === 'string' && /^\d+$/.test(val)) {
+              return Math.max(0, Number(val));
             }
-          }, 1000);
-        }
-      }
-
-      function handlePageHide() {
-        if (!isRunning) return;
-        endSession();
-      }
-
-      function handlePageShow(event) {
-        if (event.persisted && document.visibilityState === "visible" && !isRunning) {
-          startSession();
-        }
-      }
-
-      async function fetchTopLeaderboardRecord() {
-        if (!supabaseClient) return;
-        try {
-          const { data, error } = await supabaseClient.from("leaderboard").select("*").limit(10);
-          if (error || !Array.isArray(data) || data.length === 0) return;
-
-          const topSec = data.reduce((max, row) => {
-            const val = Math.max(
-              0,
-              Math.floor(
-                Number(
-                  row.best_duration_seconds ??
-                    row.max_duration_seconds ??
-                    row.duration_seconds ??
-                    row.best_time ??
-                    0
-                ) || 0
-              )
-            );
-            return Math.max(max, val);
-          }, 0);
-
-          if (topSec > siteFirstRecordSeconds) {
-            siteFirstRecordSeconds = topSec;
-            renderUI();
           }
-        } catch {
-          // در صورت خطا نمایش بدون اختلال ادامه می‌یابد
         }
+        return null;
       }
 
-      async function initSupabase() {
-        if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase?.createClient) return;
-        try {
-          supabaseClient = window.supabase.createClient(
-            SUPABASE_URL.trim(),
-            SUPABASE_ANON_KEY.trim()
-          );
-          const { data } = await supabaseClient.auth.getSession();
-          hasSupabaseSession = Boolean(data?.session);
+      async function startPresenceSession(userId) {
+        const { data: rpcData, error } = await supabase.rpc('start_session');
+        if (error) throw error;
 
-          if (!hasSupabaseSession && typeof supabaseClient.auth.signInAnonymously === "function") {
-            const anonRes = await supabaseClient.auth.signInAnonymously();
-            hasSupabaseSession = Boolean(anonRes?.data?.session);
-          }
+        const sessionId = extractSessionId(rpcData);
+        let session = null;
 
-          if (hasSupabaseSession) {
-            await fetchTopLeaderboardRecord();
-          }
-        } catch {
-          hasSupabaseSession = false;
+        if (sessionId !== null) {
+          const { data: byId, error: byIdErr } = await supabase
+            .from('sessions')
+            .select('id, user_id, started_at, ended_at, duration_seconds, created_at')
+            .eq('id', sessionId)
+            .eq('user_id', userId)
+            .maybeSingle();
+          if (!byIdErr && byId) session = byId;
         }
+
+        if (!session) {
+          session = await fetchActiveSession(userId);
+        }
+        if (!session) {
+          throw new Error('Active session could not be loaded after start_session');
+        }
+
+        const startedMs = Date.parse(session.started_at);
+        let serverOffsetMs = getStoredServerOffsetMs();
+        if (Number.isFinite(startedMs)) {
+          serverOffsetMs = startedMs - Date.now();
+          saveServerOffsetMs(serverOffsetMs);
+        }
+
+        return { session, serverOffsetMs };
       }
 
-      function init() {
-        renderUI();
-        document.addEventListener("visibilitychange", handleVisibilityChange);
-        window.addEventListener("pagehide", handlePageHide);
-        window.addEventListener("pageshow", handlePageShow);
+      async function endPresenceSession(sessionId) {
+        const { data, error } = await supabase.rpc('end_session', {
+          p_session_id: sessionId,
+        });
+        if (error) throw error;
+        return extractDurationSeconds(data);
+      }
 
-        initSupabase().finally(() => {
-          if (document.visibilityState === "visible") {
-            startSession();
+      async function fetchLeaderboard() {
+        const { data, error } = await supabase.rpc('get_leaderboard');
+        if (error) throw error;
+        return rankLeaderboard(data);
+      }
+
+      // =========================================================
+      // 4. Application State & DOM Elements
+      // =========================================================
+      const state = {
+        theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light',
+        activeTab: 'timer',
+        isInitializing: true,
+        initError: null,
+        isOffline: typeof navigator !== 'undefined' ? !navigator.onLine : false,
+        userId: null,
+        profile: null,
+        sessions: [],
+        sessionsLoading: false,
+        sessionsError: null,
+        leaderboard: [],
+        leaderboardLoading: false,
+        leaderboardError: null,
+        serverOffsetMs: 0,
+        elapsedSeconds: 0,
+        isSessionActionBusy: false,
+        lastEndedDuration: null,
+        tickIntervalId: null,
+      };
+
+      const el = {
+        brandBtn: document.getElementById('brand-btn'),
+        desktopNav: document.getElementById('desktop-nav'),
+        mobileNav: document.getElementById('mobile-nav'),
+        themeToggleBtn: document.getElementById('theme-toggle-btn'),
+        themeIconMoon: document.getElementById('theme-icon-moon'),
+        themeIconSun: document.getElementById('theme-icon-sun'),
+        themeLabel: document.getElementById('theme-label'),
+
+        offlineBanner: document.getElementById('offline-banner'),
+        actionNotice: document.getElementById('action-notice'),
+        actionNoticeText: document.getElementById('action-notice-text'),
+        actionNoticeClose: document.getElementById('action-notice-close'),
+
+        loadingView: document.getElementById('loading-view'),
+        initErrorView: document.getElementById('init-error-view'),
+        initErrorText: document.getElementById('init-error-text'),
+        retryInitBtn: document.getElementById('retry-init-btn'),
+
+        usernameView: document.getElementById('username-view'),
+        usernameForm: document.getElementById('username-form'),
+        usernameInput: document.getElementById('username-input'),
+        usernameError: document.getElementById('username-error'),
+        usernameSubmitBtn: document.getElementById('username-submit-btn'),
+
+        timerSection: document.getElementById('timer-section'),
+        timerUsernameText: document.getElementById('timer-username-text'),
+        timerStatusText: document.getElementById('timer-status-text'),
+        presenceTimer: document.getElementById('presence-timer'),
+        timerSubtext: document.getElementById('timer-subtext'),
+        sessionCtaBtn: document.getElementById('session-cta-btn'),
+        bestRecordValue: document.getElementById('best-record-value'),
+        bestRecordPersian: document.getElementById('best-record-persian'),
+        completedCountValue: document.getElementById('completed-count-value'),
+        openHistoryBtn: document.getElementById('open-history-btn'),
+
+        leaderboardSection: document.getElementById('leaderboard-section'),
+        refreshLeaderboardBtn: document.getElementById('refresh-leaderboard-btn'),
+        leaderboardRefreshIcon: document.getElementById('leaderboard-refresh-icon'),
+        leaderboardError: document.getElementById('leaderboard-error'),
+        leaderboardErrorText: document.getElementById('leaderboard-error-text'),
+        leaderboardRetryBtn: document.getElementById('leaderboard-retry-btn'),
+        leaderboardLoading: document.getElementById('leaderboard-loading'),
+        leaderboardEmpty: document.getElementById('leaderboard-empty'),
+        leaderboardTableWrap: document.getElementById('leaderboard-table-wrap'),
+        leaderboardTbody: document.getElementById('leaderboard-tbody'),
+
+        historySection: document.getElementById('history-section'),
+        historyBestClock: document.getElementById('history-best-clock'),
+        historyCompletedCount: document.getElementById('history-completed-count'),
+        refreshHistoryBtn: document.getElementById('refresh-history-btn'),
+        historyRefreshIcon: document.getElementById('history-refresh-icon'),
+        backToTimerBtn: document.getElementById('back-to-timer-btn'),
+        historyError: document.getElementById('history-error'),
+        historyErrorText: document.getElementById('history-error-text'),
+        historyRetryBtn: document.getElementById('history-retry-btn'),
+        historyLoading: document.getElementById('history-loading'),
+        historyEmpty: document.getElementById('history-empty'),
+        historyEmptyStartBtn: document.getElementById('history-empty-start-btn'),
+        historyDesktopWrap: document.getElementById('history-desktop-wrap'),
+        historyTbody: document.getElementById('history-tbody'),
+        historyMobileList: document.getElementById('history-mobile-list'),
+      };
+
+      function getActiveSession() {
+        return state.sessions.find((s) => s.ended_at === null) ?? null;
+      }
+
+      // =========================================================
+      // 5. Render Functions
+      // =========================================================
+      function renderTheme() {
+        const isDark = state.theme === 'dark';
+        document.documentElement.classList.toggle('dark', isDark);
+        el.themeIconMoon.classList.toggle('hidden', isDark);
+        el.themeIconSun.classList.toggle('hidden', !isDark);
+        el.themeLabel.textContent = isDark ? 'تم سفید' : 'تم مشکی';
+        el.themeToggleBtn.setAttribute(
+          'aria-label',
+          isDark ? 'تغییر به تم سفید' : 'تغییر به تم مشکی',
+        );
+      }
+
+      function renderNavigation() {
+        const hasProfile = Boolean(state.profile) && !state.isInitializing && !state.initError;
+        el.desktopNav.classList.toggle('hidden', !hasProfile);
+        el.mobileNav.classList.toggle('hidden', !hasProfile);
+
+        document.querySelectorAll('[data-tab]').forEach((btn) => {
+          const isActive = btn.dataset.tab === state.activeTab;
+          btn.classList.toggle('is-active', isActive);
+          if (isActive) {
+            btn.setAttribute('aria-current', 'page');
+          } else {
+            btn.removeAttribute('aria-current');
           }
         });
       }
 
-      document.addEventListener("DOMContentLoaded", init);
+      function renderBanners() {
+        el.offlineBanner.classList.toggle('hidden', !state.isOffline);
+      }
+
+      function showActionNotice(message) {
+        if (!message) {
+          el.actionNotice.classList.add('hidden');
+          el.actionNoticeText.textContent = '';
+          return;
+        }
+        el.actionNoticeText.textContent = message;
+        el.actionNotice.classList.remove('hidden');
+      }
+
+      function renderTimerSection() {
+        if (!state.profile) return;
+        const active = getActiveSession();
+        const isRunning = active !== null;
+        const displayedSeconds = isRunning ? state.elapsedSeconds : 0;
+
+        el.timerUsernameText.textContent = `کاربر: ${state.profile.username}`;
+        el.timerStatusText.textContent = isRunning ? 'نشست فعال در حال ثبت' : 'آماده شروع نشست';
+        el.presenceTimer.textContent = formatDurationClock(displayedSeconds);
+
+        if (isRunning) {
+          el.timerSubtext.textContent = `شروع نشست: ${formatPersianDateTime(active.started_at)}`;
+        } else if (state.lastEndedDuration !== null) {
+          el.timerSubtext.textContent = `آخرین نشست ثبت شد: ${formatDurationPersian(state.lastEndedDuration)}`;
+        } else {
+          el.timerSubtext.textContent = 'برای ثبت حضور روی دکمه زیر کلیک کنید';
+        }
+
+        el.sessionCtaBtn.disabled = state.isSessionActionBusy;
+        if (isRunning) {
+          el.sessionCtaBtn.className = 'btn-secondary-outline timer-cta-btn';
+          el.sessionCtaBtn.textContent = state.isSessionActionBusy
+            ? 'در حال ثبت پایان...'
+            : 'پایان حضور';
+        } else {
+          el.sessionCtaBtn.className = 'btn-primary timer-cta-btn';
+          el.sessionCtaBtn.textContent = state.isSessionActionBusy
+            ? 'در حال شروع نشست...'
+            : 'شروع حضور';
+        }
+
+        const best = calculateBestRecordSeconds(state.sessions);
+        const completed = countCompletedSessions(state.sessions);
+
+        el.bestRecordValue.textContent = formatDurationClock(best);
+        el.bestRecordPersian.textContent = formatDurationPersian(best);
+        el.completedCountValue.textContent = toPersianDigits(completed);
+      }
+
+      function renderLeaderboardSection() {
+        el.leaderboardSection.classList.toggle(
+          'with-top-border',
+          state.activeTab === 'timer',
+        );
+
+        el.refreshLeaderboardBtn.disabled = state.leaderboardLoading;
+        el.leaderboardRefreshIcon.classList.toggle('spin', state.leaderboardLoading);
+
+        if (state.leaderboardError) {
+          el.leaderboardErrorText.textContent = state.leaderboardError;
+          el.leaderboardError.classList.remove('hidden');
+        } else {
+          el.leaderboardError.classList.add('hidden');
+        }
+
+        const showLoading = state.leaderboardLoading && state.leaderboard.length === 0;
+        const showEmpty = !state.leaderboardLoading && state.leaderboard.length === 0 && !state.leaderboardError;
+        const showTable = state.leaderboard.length > 0;
+
+        el.leaderboardLoading.classList.toggle('hidden', !showLoading);
+        el.leaderboardEmpty.classList.toggle('hidden', !showEmpty);
+        el.leaderboardTableWrap.classList.toggle('hidden', !showTable);
+
+        if (!showTable) {
+          el.leaderboardTbody.replaceChildren();
+          return;
+        }
+
+        const fragment = document.createDocumentFragment();
+        for (const entry of state.leaderboard) {
+          const isMe = entry.user_id === state.profile?.id;
+          const tr = document.createElement('tr');
+          if (isMe) tr.classList.add('is-highlighted');
+
+          const tdRank = document.createElement('td');
+          tdRank.className = 'tabular-nums';
+          tdRank.textContent = toPersianDigits(entry.rank);
+
+          const tdUser = document.createElement('td');
+          const nameSpan = document.createElement('span');
+          nameSpan.textContent = entry.username;
+          tdUser.appendChild(nameSpan);
+          if (isMe) {
+            const meTag = document.createElement('span');
+            meTag.className = 'inline-tag';
+            meTag.textContent = '· شما';
+            tdUser.appendChild(meTag);
+          }
+
+          const tdCount = document.createElement('td');
+          tdCount.className = 'tabular-nums col-desktop-only';
+          tdCount.textContent = toPersianDigits(entry.total_sessions);
+
+          const tdBest = document.createElement('td');
+          tdBest.className = 'col-left';
+          const bestClock = document.createElement('span');
+          bestClock.setAttribute('dir', 'ltr');
+          bestClock.className = 'tabular-nums';
+          bestClock.style.fontWeight = '600';
+          bestClock.textContent = formatDurationClock(entry.best_session);
+          const bestSub = document.createElement('span');
+          bestSub.className = 'cell-sub';
+          bestSub.textContent = formatDurationPersian(entry.best_session);
+          tdBest.appendChild(bestClock);
+          tdBest.appendChild(bestSub);
+
+          tr.append(tdRank, tdUser, tdCount, tdBest);
+          fragment.appendChild(tr);
+        }
+
+        el.leaderboardTbody.replaceChildren(fragment);
+      }
+
+      function renderHistorySection() {
+        const best = calculateBestRecordSeconds(state.sessions);
+        const completed = countCompletedSessions(state.sessions);
+
+        el.historyBestClock.textContent = formatDurationClock(best);
+        el.historyCompletedCount.textContent = toPersianDigits(completed);
+
+        el.refreshHistoryBtn.disabled = state.sessionsLoading;
+        el.historyRefreshIcon.classList.toggle('spin', state.sessionsLoading);
+
+        if (state.sessionsError) {
+          el.historyErrorText.textContent = state.sessionsError;
+          el.historyError.classList.remove('hidden');
+        } else {
+          el.historyError.classList.add('hidden');
+        }
+
+        const ordered = [...state.sessions].sort(
+          (a, b) => Date.parse(b.started_at) - Date.parse(a.started_at),
+        );
+
+        const showLoading = state.sessionsLoading && ordered.length === 0;
+        const showEmpty = !state.sessionsLoading && ordered.length === 0 && !state.sessionsError;
+        const showList = ordered.length > 0;
+
+        el.historyLoading.classList.toggle('hidden', !showLoading);
+        el.historyEmpty.classList.toggle('hidden', !showEmpty);
+        el.historyDesktopWrap.classList.toggle('hidden', !showList);
+        el.historyMobileList.classList.toggle('hidden', !showList);
+
+        if (!showList) {
+          el.historyTbody.replaceChildren();
+          el.historyMobileList.replaceChildren();
+          return;
+        }
+
+        const desktopFrag = document.createDocumentFragment();
+        const mobileFrag = document.createDocumentFragment();
+
+        ordered.forEach((session, idx) => {
+          const sessionNumber = ordered.length - idx;
+          const active = session.ended_at === null;
+          const completedRow = isSessionCompleted(session);
+          const durationSeconds = active
+            ? state.elapsedSeconds
+            : completedRow
+              ? session.duration_seconds
+              : null;
+
+          // Desktop table row
+          const tr = document.createElement('tr');
+          if (active) tr.classList.add('is-highlighted');
+
+          const tdNum = document.createElement('td');
+          tdNum.className = 'tabular-nums';
+          tdNum.style.fontWeight = '500';
+          tdNum.appendChild(document.createTextNode(`#${toPersianDigits(sessionNumber)}`));
+          if (active || !completedRow) {
+            const tag = document.createElement('span');
+            tag.className = 'inline-tag';
+            tag.textContent = active ? '· در حال انجام' : '· ناقص';
+            tdNum.appendChild(tag);
+          }
+
+          const tdStart = document.createElement('td');
+          tdStart.className = 'tabular-nums';
+          tdStart.textContent = formatPersianDateTime(session.started_at);
+
+          const tdEnd = document.createElement('td');
+          tdEnd.className = 'tabular-nums';
+          tdEnd.textContent = active
+            ? 'در حال انجام'
+            : session.ended_at
+              ? formatPersianDateTime(session.ended_at)
+              : 'ناقص';
+
+          const tdDur = document.createElement('td');
+          tdDur.className = 'col-left';
+          if (durationSeconds !== null) {
+            const clk = document.createElement('span');
+            clk.setAttribute('dir', 'ltr');
+            clk.className = 'tabular-nums';
+            clk.style.fontWeight = '500';
+            clk.textContent = formatDurationClock(durationSeconds);
+            const sub = document.createElement('span');
+            sub.className = 'cell-sub';
+            sub.textContent = formatDurationPersian(durationSeconds);
+            tdDur.append(clk, sub);
+          } else {
+            const inc = document.createElement('span');
+            inc.className = 'cell-sub';
+            inc.textContent = 'ناقص';
+            tdDur.appendChild(inc);
+          }
+
+          tr.append(tdNum, tdStart, tdEnd, tdDur);
+          desktopFrag.appendChild(tr);
+
+          // Mobile item
+          const card = document.createElement('div');
+          card.className = `history-mobile-item${active ? ' is-active' : ''}`;
+
+          const top = document.createElement('div');
+          top.className = 'history-mobile-top';
+
+          const title = document.createElement('span');
+          title.className = 'tabular-nums';
+          title.textContent = `نشست #${toPersianDigits(sessionNumber)}${
+            active ? ' · در حال انجام' : !completedRow ? ' · ناقص' : ''
+          }`;
+
+          const durMobile = document.createElement('span');
+          durMobile.setAttribute('dir', 'ltr');
+          durMobile.className = 'tabular-nums';
+          durMobile.textContent =
+            durationSeconds !== null ? formatDurationClock(durationSeconds) : '—';
+
+          top.append(title, durMobile);
+
+          const dates = document.createElement('div');
+          dates.className = 'history-mobile-dates';
+          const pStart = document.createElement('span');
+          pStart.textContent = `شروع: ${formatPersianDateTime(session.started_at)}`;
+          const pEnd = document.createElement('span');
+          pEnd.textContent = `پایان: ${
+            active
+              ? 'در حال انجام'
+              : session.ended_at
+                ? formatPersianDateTime(session.ended_at)
+                : 'ناقص'
+          }`;
+          dates.append(pStart, pEnd);
+
+          card.append(top, dates);
+          mobileFrag.appendChild(card);
+        });
+
+        el.historyTbody.replaceChildren(desktopFrag);
+        el.historyMobileList.replaceChildren(mobileFrag);
+      }
+
+      function renderApp() {
+        renderTheme();
+        renderNavigation();
+        renderBanners();
+
+        el.loadingView.classList.add('hidden');
+        el.initErrorView.classList.add('hidden');
+        el.usernameView.classList.add('hidden');
+        el.timerSection.classList.add('hidden');
+        el.leaderboardSection.classList.add('hidden');
+        el.historySection.classList.add('hidden');
+
+        if (state.isInitializing) {
+          el.loadingView.classList.remove('hidden');
+          return;
+        }
+
+        if (state.initError) {
+          el.initErrorText.textContent = state.initError;
+          el.initErrorView.classList.remove('hidden');
+          return;
+        }
+
+        if (!state.profile) {
+          el.usernameView.classList.remove('hidden');
+          return;
+        }
+
+        if (state.activeTab === 'timer') {
+          el.timerSection.classList.remove('hidden');
+          el.leaderboardSection.classList.remove('hidden');
+          renderTimerSection();
+          renderLeaderboardSection();
+        } else if (state.activeTab === 'leaderboard') {
+          el.leaderboardSection.classList.remove('hidden');
+          renderLeaderboardSection();
+        } else {
+          el.historySection.classList.remove('hidden');
+          renderHistorySection();
+        }
+      }
+
+      // =========================================================
+      // 6. Timer Ticker & Lifecycle Actions
+      // =========================================================
+      function syncTimerTicker() {
+        if (state.tickIntervalId !== null) {
+          window.clearInterval(state.tickIntervalId);
+          state.tickIntervalId = null;
+        }
+
+        const active = getActiveSession();
+        if (!active) {
+          state.elapsedSeconds = 0;
+          return;
+        }
+
+        const updateTick = () => {
+          const currentActive = getActiveSession();
+          if (!currentActive) return;
+          state.elapsedSeconds = computeElapsedSeconds(
+            currentActive.started_at,
+            Date.now(),
+            state.serverOffsetMs,
+          );
+          if (state.activeTab === 'timer') {
+            el.presenceTimer.textContent = formatDurationClock(state.elapsedSeconds);
+          } else if (state.activeTab === 'history') {
+            renderHistorySection();
+          }
+        };
+
+        updateTick();
+        state.tickIntervalId = window.setInterval(updateTick, 250);
+      }
+
+      async function loadSessions() {
+        if (!state.userId) return;
+        state.sessionsLoading = true;
+        state.sessionsError = null;
+        if (state.activeTab === 'history') renderHistorySection();
+
+        try {
+          state.sessions = await fetchUserSessions(state.userId);
+          syncTimerTicker();
+        } catch (err) {
+          state.sessionsError = mapSupabaseError(err, 'sessions_fetch');
+        } finally {
+          state.sessionsLoading = false;
+          renderApp();
+        }
+      }
+
+      async function loadLeaderboard() {
+        state.leaderboardLoading = true;
+        state.leaderboardError = null;
+        if (state.activeTab !== 'history' && state.profile) renderLeaderboardSection();
+
+        try {
+          state.leaderboard = await fetchLeaderboard();
+        } catch (err) {
+          state.leaderboardError = mapSupabaseError(err, 'leaderboard');
+        } finally {
+          state.leaderboardLoading = false;
+          renderApp();
+        }
+      }
+
+      async function initializeApp() {
+        state.isInitializing = true;
+        state.initError = null;
+        renderApp();
+
+        try {
+          let authResult;
+          try {
+            authResult = await ensureAnonymousSession();
+          } catch (authError) {
+            state.initError = mapSupabaseError(authError, 'auth');
+            return;
+          }
+
+          state.userId = authResult.user.id;
+          state.serverOffsetMs = authResult.serverOffsetMs;
+          state.profile = await fetchProfile(authResult.user.id);
+
+          if (state.profile) {
+            await Promise.all([loadSessions(), loadLeaderboard()]);
+          }
+        } catch (error) {
+          state.initError = mapSupabaseError(error, 'profile_fetch');
+        } finally {
+          state.isInitializing = false;
+          renderApp();
+          if (state.profile && !getActiveSession()) {
+            syncTimerTicker();
+          }
+        }
+      }
+
+      function switchTab(tab) {
+        state.activeTab = tab;
+        renderApp();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      // =========================================================
+      // 7. Event Listeners
+      // =========================================================
+      el.brandBtn.addEventListener('click', () => switchTab('timer'));
+
+      document.querySelectorAll('[data-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const tab = btn.dataset.tab;
+          if (tab === 'timer' || tab === 'leaderboard' || tab === 'history') {
+            switchTab(tab);
+          }
+        });
+      });
+
+      el.openHistoryBtn.addEventListener('click', () => switchTab('history'));
+      el.backToTimerBtn.addEventListener('click', () => switchTab('timer'));
+      el.historyEmptyStartBtn.addEventListener('click', () => switchTab('timer'));
+
+      el.themeToggleBtn.addEventListener('click', () => {
+        state.theme = state.theme === 'light' ? 'dark' : 'light';
+        try {
+          localStorage.setItem(THEME_STORAGE_KEY, state.theme);
+        } catch {}
+        renderTheme();
+      });
+
+      el.actionNoticeClose.addEventListener('click', () => showActionNotice(null));
+      el.retryInitBtn.addEventListener('click', () => void initializeApp());
+      el.refreshLeaderboardBtn.addEventListener('click', () => void loadLeaderboard());
+      el.leaderboardRetryBtn.addEventListener('click', () => void loadLeaderboard());
+      el.refreshHistoryBtn.addEventListener('click', () => void loadSessions());
+      el.historyRetryBtn.addEventListener('click', () => void loadSessions());
+
+      el.usernameForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const result = validateUsername(el.usernameInput.value);
+        if (!result.valid) {
+          el.usernameError.textContent = result.error ?? 'نام کاربری معتبر نیست.';
+          el.usernameError.classList.remove('hidden');
+          return;
+        }
+
+        if (!state.userId) {
+          el.usernameError.textContent = 'شناسه کاربری یافت نشد. لطفاً صفحه را بازآوری کنید.';
+          el.usernameError.classList.remove('hidden');
+          return;
+        }
+
+        el.usernameError.classList.add('hidden');
+        el.usernameInput.disabled = true;
+        el.usernameSubmitBtn.disabled = true;
+        el.usernameSubmitBtn.textContent = 'در حال ثبت نام کاربری...';
+
+        try {
+          state.profile = await createProfile(state.userId, result.normalized);
+          renderApp();
+          await Promise.all([loadSessions(), loadLeaderboard()]);
+        } catch (err) {
+          el.usernameError.textContent = mapSupabaseError(err, 'profile_create');
+          el.usernameError.classList.remove('hidden');
+        } finally {
+          el.usernameInput.disabled = false;
+          el.usernameSubmitBtn.disabled = false;
+          el.usernameSubmitBtn.textContent = 'ثبت نام کاربری و شروع';
+        }
+      });
+
+      el.usernameInput.addEventListener('input', () => {
+        if (!el.usernameError.classList.contains('hidden')) {
+          el.usernameError.classList.add('hidden');
+        }
+      });
+
+      el.sessionCtaBtn.addEventListener('click', async () => {
+        if (!state.userId || state.isSessionActionBusy) return;
+        const active = getActiveSession();
+
+        state.isSessionActionBusy = true;
+        showActionNotice(null);
+        renderTimerSection();
+
+        if (!active) {
+          state.lastEndedDuration = null;
+          try {
+            const { session, serverOffsetMs } = await startPresenceSession(state.userId);
+            state.serverOffsetMs = serverOffsetMs;
+            state.sessions = [session, ...state.sessions.filter((s) => s.id !== session.id)];
+            syncTimerTicker();
+          } catch (err) {
+            showActionNotice(mapSupabaseError(err, 'session_start'));
+            await loadSessions();
+          } finally {
+            state.isSessionActionBusy = false;
+            renderApp();
+          }
+        } else {
+          try {
+            const serverDuration = await endPresenceSession(active.id);
+            const updated = await fetchUserSessions(state.userId);
+            state.sessions = updated;
+            syncTimerTicker();
+
+            const closed = updated.find((s) => s.id === active.id);
+            state.lastEndedDuration = serverDuration ?? closed?.duration_seconds ?? null;
+            await loadLeaderboard();
+          } catch (err) {
+            showActionNotice(mapSupabaseError(err, 'session_end'));
+          } finally {
+            state.isSessionActionBusy = false;
+            renderApp();
+          }
+        }
+      });
+
+      window.addEventListener('offline', () => {
+        state.isOffline = true;
+        renderBanners();
+      });
+
+      window.addEventListener('online', () => {
+        state.isOffline = false;
+        renderBanners();
+        if (state.userId && state.profile) {
+          void Promise.all([loadSessions(), loadLeaderboard()]);
+        } else {
+          void initializeApp();
+        }
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && getActiveSession()) {
+          state.elapsedSeconds = computeElapsedSeconds(
+            getActiveSession().started_at,
+            Date.now(),
+            state.serverOffsetMs,
+          );
+          if (state.activeTab === 'timer') {
+            el.presenceTimer.textContent = formatDurationClock(state.elapsedSeconds);
+          }
+          if (state.userId && navigator.onLine) {
+            void loadSessions();
+          }
+        }
+      });
+
+      void initializeApp();
     </script>
   </body>
 </html>
