@@ -3,15 +3,15 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>StayTime | تایمر زمان حضور</title>
+    <title>StayTime | رکورد حضور در سایت</title>
     <meta
       name="description"
-      content="تایمر ساده، مینیمال و خلوت StayTime برای ثبت دقیق زمان حضور و رکورد شخصی."
+      content="رکورد کسی که بیشترین زمان رو داخل این سایت مونده"
     />
-    <meta property="og:title" content="StayTime | تایمر زمان حضور" />
+    <meta property="og:title" content="StayTime | رکورد حضور در سایت" />
     <meta
       property="og:description"
-      content="تایمر ساده، مینیمال و خلوت StayTime برای ثبت دقیق زمان حضور و رکورد شخصی."
+      content="رکورد کسی که بیشترین زمان رو داخل این سایت مونده"
     />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -20,34 +20,19 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Vazirmatn:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700&family=Vazirmatn:wght@500;600;700;800&display=swap"
       rel="stylesheet"
     />
 
-    <!-- کتابخانه Supabase نسخه ۲ (اختیاری در صورت تنظیم کلیدها) -->
+    <!-- کتابخانه Supabase نسخه ۲ -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
     <style>
       :root {
-        --bg-canvas: #060b16;
-        --bg-radial: #0c172c;
-        --surface: #0b1324;
-        --surface-hover: #111d36;
-        --border-hairline: rgba(148, 163, 184, 0.14);
-        --border-strong: rgba(148, 163, 184, 0.26);
-        --text-primary: #f1f5f9;
-        --text-secondary: #94a3b8;
-        --text-muted: #64748b;
-        --accent: #38bdf8;
-        --accent-hover: #0ea5e9;
-        --accent-fg: #041322;
-        --accent-soft: rgba(56, 189, 248, 0.12);
-        --success: #34d399;
-        --warning: #fbbf24;
-        --danger-soft: rgba(251, 113, 133, 0.1);
-        --danger-border: rgba(251, 113, 133, 0.3);
-        --danger-text: #fecdd3;
-        --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+        --bg-page: #ffffff;
+        --ink: #0a0a0a;
+        --ink-muted: #525252;
+        --border-color: #0a0a0a;
       }
 
       *,
@@ -61,35 +46,11 @@
         margin: 0;
         padding: 0;
         min-height: 100%;
-        background-color: var(--bg-canvas);
-        color: var(--text-primary);
+        background-color: var(--bg-page);
+        color: var(--ink);
         font-family: "Vazirmatn", system-ui, -apple-system, sans-serif;
-        font-size: 15px;
-        line-height: 1.65;
         -webkit-font-smoothing: antialiased;
         overflow-x: hidden;
-      }
-
-      body {
-        background-image: radial-gradient(
-          ellipse 70% 45% at 50% -10%,
-          var(--bg-radial) 0%,
-          var(--bg-canvas) 75%
-        );
-        background-attachment: fixed;
-      }
-
-      button {
-        font-family: inherit;
-      }
-
-      button:focus-visible {
-        outline: 2px solid var(--accent);
-        outline-offset: 2px;
-      }
-
-      .hidden {
-        display: none !important;
       }
 
       .mono-time {
@@ -99,356 +60,178 @@
         unicode-bidi: isolate;
       }
 
-      .page-wrap {
+      .page-canvas {
         min-height: 100vh;
         width: 100%;
-        max-width: 680px;
-        margin: 0 auto;
-        padding: 36px 20px 48px;
+        padding: 48px 20px;
         display: flex;
-        flex-direction: column;
-        justify-content: center;
         align-items: center;
-        gap: 28px;
-        animation: fadeIn 280ms var(--ease-out) both;
+        justify-content: center;
       }
 
-      /* برند ساده در بالای صفحه */
-      .brand-header {
-        display: inline-flex;
+      .layout-column {
+        width: 100%;
+        max-width: 620px;
+        display: flex;
+        flex-direction: column;
+      }
+
+      /* باکس اول (بزرگ بالایی) */
+      .hero-box {
+        width: 100%;
+        min-height: 220px;
+        border: 2px solid var(--border-color);
+        padding: 36px 28px;
+        display: flex;
+        flex-direction: column;
         align-items: center;
-        gap: 10px;
-        color: var(--text-primary);
+        justify-content: center;
+        text-align: center;
+        gap: 18px;
+        margin-bottom: 52px;
+      }
+
+      .hero-title {
+        margin: 0;
+        font-size: clamp(1.25rem, 3vw, 1.65rem);
+        font-weight: 800;
+        line-height: 1.55;
+        color: var(--ink);
+        text-wrap: balance;
+      }
+
+      .hero-timer {
+        font-size: clamp(2.1rem, 5.5vw, 3rem);
+        font-weight: 700;
+        line-height: 1.1;
+        letter-spacing: 0.04em;
+        color: var(--ink);
+      }
+
+      /* باکس‌های ردیفی تقسیم‌شده (رکورد شما / رکورد نفر اول) */
+      .split-box {
+        width: 100%;
+        min-height: 112px;
+        border: 2px solid var(--border-color);
+        display: grid;
+        grid-template-columns: 145px 1fr;
+      }
+
+      .split-box + .split-box {
+        margin-top: 24px;
+      }
+
+      .split-label-cell {
+        border-left: 2px solid var(--border-color);
+        padding: 18px 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .split-label-text {
         font-size: 18px;
         font-weight: 700;
-        letter-spacing: -0.01em;
-      }
-
-      .brand-icon {
-        width: 32px;
-        height: 32px;
-        border-radius: 9px;
-        background: var(--accent-soft);
-        border: 1px solid rgba(56, 189, 248, 0.25);
-        color: var(--accent);
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-      }
-
-      /* کارت اصلی تایمر */
-      .timer-card {
-        width: 100%;
-        background: var(--surface);
-        border: 1px solid var(--border-hairline);
-        border-radius: 18px;
-        padding: 48px 28px 36px;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        text-align: center;
-      }
-
-      .status-line {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        font-size: 14px;
-        font-weight: 500;
-        color: var(--text-secondary);
-        margin-bottom: 16px;
-      }
-
-      .status-line.is-active {
-        color: var(--success);
-      }
-
-      .status-line.is-paused {
-        color: var(--warning);
-      }
-
-      .timer-digits {
-        font-size: clamp(3.25rem, 11vw, 6rem);
-        font-weight: 700;
-        line-height: 1.05;
-        letter-spacing: 0.03em;
-        color: var(--text-primary);
-        margin: 0 0 18px;
-        transition: color 200ms ease;
-      }
-
-      .timer-digits.is-idle {
-        color: var(--text-secondary);
-      }
-
-      .timer-note {
-        margin: 0 0 28px;
-        font-size: 13px;
-        color: var(--text-muted);
-      }
-
-      .action-btn {
-        min-height: 46px;
-        padding: 11px 28px;
-        border-radius: 10px;
-        font-size: 14px;
-        font-weight: 600;
-        cursor: pointer;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 8px;
-        white-space: nowrap;
-        transition: background-color 160ms var(--ease-out), border-color 160ms ease, transform 140ms var(--ease-out);
-      }
-
-      .action-btn:active {
-        transform: scale(0.985);
-      }
-
-      .btn-start {
-        border: none;
-        background: var(--accent);
-        color: var(--accent-fg);
-      }
-
-      .btn-start:hover {
-        background: var(--accent-hover);
-      }
-
-      .btn-end {
-        border: 1px solid var(--danger-border);
-        background: var(--danger-soft);
-        color: var(--danger-text);
-      }
-
-      .btn-end:hover {
-        background: rgba(251, 113, 133, 0.18);
-        border-color: rgba(251, 113, 133, 0.5);
-      }
-
-      /* نوار آمار خلوت زیر تایمر */
-      .metrics-bar {
-        width: 100%;
-        margin-top: 34px;
-        padding-top: 24px;
-        border-top: 1px solid var(--border-hairline);
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 16px;
-      }
-
-      .metric-item {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 6px;
-      }
-
-      .metric-label {
-        font-size: 13px;
-        color: var(--text-secondary);
-      }
-
-      .metric-value {
-        font-size: 22px;
-        font-weight: 700;
-        color: var(--text-primary);
-      }
-
-      /* بخش رتبه‌بندی اختیاری (فقط در صورت اتصال Supabase) */
-      .leaderboard-card {
-        width: 100%;
-        background: var(--surface);
-        border: 1px solid var(--border-hairline);
-        border-radius: 16px;
-        overflow: hidden;
-      }
-
-      .leaderboard-head {
-        padding: 16px 22px;
-        border-bottom: 1px solid var(--border-hairline);
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-      }
-
-      .leaderboard-title {
-        margin: 0;
-        font-size: 15px;
-        font-weight: 600;
-        color: var(--text-primary);
-      }
-
-      .leaderboard-table {
-        width: 100%;
-        border-collapse: collapse;
+        line-height: 1.45;
+        color: var(--ink);
         text-align: right;
+        width: 100%;
+        max-width: 72px;
       }
 
-      .leaderboard-table th {
-        padding: 11px 22px;
-        font-size: 12px;
-        font-weight: 600;
-        color: var(--text-muted);
-        border-bottom: 1px solid var(--border-hairline);
+      .split-value-cell {
+        padding: 18px 24px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
       }
 
-      .leaderboard-table td {
-        padding: 12px 22px;
-        font-size: 14px;
-        color: var(--text-primary);
-        border-bottom: 1px solid var(--border-hairline);
-      }
-
-      .leaderboard-table tbody tr:last-child td {
-        border-bottom: none;
-      }
-
-      .col-rank {
-        width: 72px;
-        color: var(--text-secondary);
-      }
-
-      .col-time {
-        text-align: left;
-      }
-
-      .leaderboard-table th.col-time {
-        text-align: left;
-      }
-
-      @keyframes fadeIn {
-        from {
-          opacity: 0;
-          transform: translateY(6px);
-        }
-        to {
-          opacity: 1;
-          transform: translateY(0);
-        }
+      .split-value-time {
+        font-size: clamp(1.5rem, 4vw, 2.05rem);
+        font-weight: 700;
+        color: var(--ink);
+        letter-spacing: 0.04em;
       }
 
       @media (max-width: 540px) {
-        .page-wrap {
-          padding: 24px 16px 36px;
-          gap: 20px;
+        .page-canvas {
+          padding: 28px 16px;
         }
 
-        .timer-card {
-          padding: 36px 18px 28px;
+        .hero-box {
+          min-height: 184px;
+          padding: 26px 18px;
+          margin-bottom: 36px;
         }
 
-        .metrics-bar {
-          gap: 12px;
-          margin-top: 28px;
-          padding-top: 20px;
+        .split-box {
+          min-height: 96px;
+          grid-template-columns: 110px 1fr;
         }
 
-        .metric-value {
-          font-size: 19px;
+        .split-box + .split-box {
+          margin-top: 18px;
         }
 
-        .leaderboard-head,
-        .leaderboard-table th,
-        .leaderboard-table td {
-          padding-left: 16px;
-          padding-right: 16px;
+        .split-label-cell {
+          padding: 14px 12px;
         }
-      }
 
-      @media (prefers-reduced-motion: reduce) {
-        *,
-        *::before,
-        *::after {
-          animation-duration: 0.01ms !important;
-          transition-duration: 0.01ms !important;
+        .split-label-text {
+          font-size: 16px;
+        }
+
+        .split-value-cell {
+          padding: 14px 16px;
         }
       }
     </style>
   </head>
   <body>
-    <main class="page-wrap">
-      <header class="brand-header">
-        <span class="brand-icon" aria-hidden="true">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="9" />
-            <polyline points="12 7 12 12 15.5 14" />
-          </svg>
-        </span>
-        <span>StayTime</span>
-      </header>
+    <main class="page-canvas">
+      <div class="layout-column">
+        <!-- باکس اول -->
+        <section class="hero-box" aria-label="زمان حضور فعلی">
+          <h1 class="hero-title">رکورد کسی که بیشترین زمان رو داخل این سایت مونده</h1>
+          <div id="live-timer" class="hero-timer mono-time">00:00:00</div>
+        </section>
 
-      <section class="timer-card" aria-label="تایمر زمان حضور">
-        <div id="status-line" class="status-line is-active">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="10" />
-            <polyline points="12 6 12 12 16 14" />
-          </svg>
-          <span id="status-text">در حال ثبت زمان حضور</span>
-        </div>
-
-        <div id="timer-display" class="timer-digits mono-time">00:00:00</div>
-
-        <p class="timer-note">زمان فقط هنگامی که صفحه باز و قابل مشاهده است ثبت می‌شود.</p>
-
-        <button id="toggle-session-btn" type="button" class="action-btn btn-end">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="6" y="6" width="12" height="12" rx="2" />
-          </svg>
-          <span>پایان نشست</span>
-        </button>
-
-        <div class="metrics-bar">
-          <div class="metric-item">
-            <span class="metric-label">رکورد شخصی شما</span>
-            <span id="personal-best" class="metric-value mono-time">00:00:00</span>
+        <!-- باکس دوم: رکورد شما -->
+        <section class="split-box" aria-label="رکورد شما">
+          <div class="split-label-cell">
+            <span class="split-label-text">رکورد شما</span>
           </div>
-          <div class="metric-item">
-            <span class="metric-label">رکورد یک بار موندن</span>
-            <span id="single-stay-record" class="metric-value mono-time">00:00:00</span>
+          <div class="split-value-cell">
+            <span id="your-record" class="split-value-time mono-time">00:00:00</span>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <!-- جدول رتبه‌بندی (تنها در صورت تنظیم Supabase و وجود رکورد نمایش داده می‌شود) -->
-      <section id="leaderboard-section" class="leaderboard-card hidden" aria-labelledby="leaderboard-title">
-        <div class="leaderboard-head">
-          <h2 id="leaderboard-title" class="leaderboard-title">برترین رکوردهای حضور</h2>
-        </div>
-        <table class="leaderboard-table">
-          <thead>
-            <tr>
-              <th class="col-rank" scope="col">رتبه</th>
-              <th scope="col">کاربر</th>
-              <th class="col-time" scope="col">بهترین زمان</th>
-            </tr>
-          </thead>
-          <tbody id="leaderboard-body"></tbody>
-        </table>
-      </section>
+        <!-- باکس سوم: رکورد نفر اول -->
+        <section class="split-box" aria-label="رکورد نفر اول">
+          <div class="split-label-cell">
+            <span class="split-label-text">رکورد نفر اول</span>
+          </div>
+          <div class="split-value-cell">
+            <span id="first-record" class="split-value-time mono-time">00:00:00</span>
+          </div>
+        </section>
+      </div>
     </main>
 
     <script>
       // =========================================================================
-      // تنظیمات اختیاری Supabase (در صورت خالی بودن، سایت بدون نیاز به ثبت‌نام
-      // به‌صورت کامل و محلی روی مرورگر کاربر کار می‌کند)
+      // تنظیمات Supabase
       // =========================================================================
       const SUPABASE_URL = "https://oiqlhetaphypxprjbtyb.supabase.co";
       const SUPABASE_ANON_KEY = "sb_publishable_i8HSn9dPhVIiJImGxXTtsQ_qEIVTXfQ";
 
-      const STORAGE_KEY = "staytime_stats_v1";
+      const STORAGE_KEY = "staytime_single_record_v1";
       const HIDDEN_GRACE_MS = 15000;
 
       const els = {
-        statusLine: document.getElementById("status-line"),
-        statusText: document.getElementById("status-text"),
-        timerDisplay: document.getElementById("timer-display"),
-        toggleBtn: document.getElementById("toggle-session-btn"),
-        personalBest: document.getElementById("personal-best"),
-        singleStayRecord: document.getElementById("single-stay-record"),
-        leaderboardSection: document.getElementById("leaderboard-section"),
-        leaderboardBody: document.getElementById("leaderboard-body"),
+        liveTimer: document.getElementById("live-timer"),
+        yourRecord: document.getElementById("your-record"),
+        firstRecord: document.getElementById("first-record"),
       };
 
       let supabaseClient = null;
@@ -459,28 +242,25 @@
       let tickIntervalId = null;
       let hiddenGraceId = null;
       let hiddenSinceMs = null;
-      let siteBestSeconds = 0;
+      let personalBestSeconds = loadPersonalBest();
+      let siteFirstRecordSeconds = 0;
 
-      let savedStats = loadStats();
-
-      function loadStats() {
+      function loadPersonalBest() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) return { bestSeconds: 0 };
+          if (!raw) return 0;
           const parsed = JSON.parse(raw);
-          return {
-            bestSeconds: Math.max(0, Math.floor(Number(parsed.bestSeconds) || 0)),
-          };
+          return Math.max(0, Math.floor(Number(parsed.bestSeconds) || 0));
         } catch {
-          return { bestSeconds: 0 };
+          return 0;
         }
       }
 
-      function saveStats(stats) {
+      function savePersonalBest(seconds) {
         try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(stats));
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({ bestSeconds: seconds }));
         } catch {
-          // در صورت محدودیت حافظه مرورگر خطایی ایجاد نمی‌شود
+          // نادیده گرفتن محدودیت ذخیره‌سازی مرورگر
         }
       }
 
@@ -496,60 +276,19 @@
         ].join(":");
       }
 
-      function formatPersianNum(n) {
-        return new Intl.NumberFormat("fa-IR").format(Math.max(0, Math.floor(Number(n) || 0)));
-      }
-
-      function escapeHtml(text) {
-        const div = document.createElement("div");
-        div.textContent = String(text ?? "");
-        return div.innerHTML;
-      }
-
       function getCurrentElapsedSeconds() {
         const currentSegment = segmentStartMs != null ? Date.now() - segmentStartMs : 0;
         return Math.max(0, Math.floor((accumulatedMs + currentSegment) / 1000));
       }
 
-      function renderStatsUI() {
+      function renderUI() {
         const liveSec = isRunning ? getCurrentElapsedSeconds() : 0;
-        const displayBest = Math.max(savedStats.bestSeconds, liveSec);
-        const displaySingleRecord = Math.max(siteBestSeconds, displayBest);
+        const yourBest = Math.max(personalBestSeconds, liveSec);
+        const firstBest = Math.max(siteFirstRecordSeconds, yourBest);
 
-        els.personalBest.textContent = formatDurationHMS(displayBest);
-        els.singleStayRecord.textContent = formatDurationHMS(displaySingleRecord);
-      }
-
-      function renderTimerUI() {
-        if (isRunning) {
-          els.statusLine.className = "status-line is-active";
-          els.statusText.textContent = "در حال ثبت زمان حضور";
-          els.timerDisplay.classList.remove("is-idle");
-          els.toggleBtn.className = "action-btn btn-end";
-          els.toggleBtn.innerHTML = `
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect x="6" y="6" width="12" height="12" rx="2" />
-            </svg>
-            <span>پایان نشست</span>
-          `;
-        } else {
-          els.statusLine.className = "status-line is-paused";
-          els.timerDisplay.classList.add("is-idle");
-          els.toggleBtn.className = "action-btn btn-start";
-          els.toggleBtn.innerHTML = `
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polygon points="6 3 20 12 6 21 6 3" />
-            </svg>
-            <span>شروع نشست جدید</span>
-          `;
-        }
-      }
-
-      function tick() {
-        if (!isRunning || document.visibilityState !== "visible") return;
-        const elapsed = getCurrentElapsedSeconds();
-        els.timerDisplay.textContent = formatDurationHMS(elapsed);
-        renderStatsUI();
+        els.liveTimer.textContent = formatDurationHMS(liveSec);
+        els.yourRecord.textContent = formatDurationHMS(yourBest);
+        els.firstRecord.textContent = formatDurationHMS(firstBest);
       }
 
       async function callSupabaseRpc(fnName) {
@@ -569,17 +308,18 @@
         segmentStartMs = document.visibilityState === "visible" ? Date.now() : null;
         hiddenSinceMs = null;
 
-        els.timerDisplay.textContent = "00:00:00";
-        renderTimerUI();
-        renderStatsUI();
-
+        renderUI();
         if (tickIntervalId) clearInterval(tickIntervalId);
-        tickIntervalId = setInterval(tick, 1000);
+        tickIntervalId = setInterval(() => {
+          if (isRunning && document.visibilityState === "visible") {
+            renderUI();
+          }
+        }, 1000);
 
         callSupabaseRpc("start_session");
       }
 
-      function endSession(statusMessage = "نشست فعلی ذخیره شد") {
+      function endSession() {
         if (!isRunning) return;
 
         if (tickIntervalId) {
@@ -597,28 +337,23 @@
         segmentStartMs = null;
         hiddenSinceMs = null;
 
-        if (finalSeconds > 0) {
-          savedStats = {
-            bestSeconds: Math.max(savedStats.bestSeconds, finalSeconds),
-          };
-          saveStats(savedStats);
+        if (finalSeconds > personalBestSeconds) {
+          personalBestSeconds = finalSeconds;
+          savePersonalBest(personalBestSeconds);
         }
 
-        els.statusText.textContent = statusMessage;
-        renderTimerUI();
-        renderStatsUI();
+        renderUI();
 
         if (supabaseClient && hasSupabaseSession) {
           callSupabaseRpc("end_session").then((ok) => {
-            if (ok) fetchOptionalLeaderboard();
+            if (ok) fetchTopLeaderboardRecord();
           });
         }
       }
 
       function handleVisibilityChange() {
-        if (!isRunning) return;
-
         if (document.visibilityState === "hidden") {
+          if (!isRunning) return;
           if (segmentStartMs != null) {
             accumulatedMs += Date.now() - segmentStartMs;
             segmentStartMs = null;
@@ -631,7 +366,7 @@
           if (hiddenGraceId) clearTimeout(hiddenGraceId);
           hiddenGraceId = setTimeout(() => {
             if (document.visibilityState === "hidden" && isRunning) {
-              endSession("نشست به دلیل مخفی ماندن صفحه ذخیره شد");
+              endSession();
             }
           }, HIDDEN_GRACE_MS);
           return;
@@ -643,92 +378,75 @@
             hiddenGraceId = null;
           }
 
-          if (hiddenSinceMs != null && Date.now() - hiddenSinceMs >= HIDDEN_GRACE_MS) {
-            endSession("نشست قبلی به دلیل خروج ذخیره شد");
+          if (isRunning && hiddenSinceMs != null && Date.now() - hiddenSinceMs >= HIDDEN_GRACE_MS) {
+            endSession();
+            startSession();
             return;
           }
 
           hiddenSinceMs = null;
+          if (!isRunning) {
+            startSession();
+            return;
+          }
+
           if (segmentStartMs == null) {
             segmentStartMs = Date.now();
           }
-          tick();
+          renderUI();
           if (tickIntervalId) clearInterval(tickIntervalId);
-          tickIntervalId = setInterval(tick, 1000);
+          tickIntervalId = setInterval(() => {
+            if (isRunning && document.visibilityState === "visible") {
+              renderUI();
+            }
+          }, 1000);
         }
       }
 
       function handlePageHide() {
         if (!isRunning) return;
-        endSession("نشست ذخیره شد");
+        endSession();
       }
 
       function handlePageShow(event) {
-        if (event.persisted && !isRunning) {
-          renderTimerUI();
-          renderStatsUI();
+        if (event.persisted && document.visibilityState === "visible" && !isRunning) {
+          startSession();
         }
       }
 
-      function isSupabaseConfigured() {
-        return (
-          typeof SUPABASE_URL === "string" &&
-          typeof SUPABASE_ANON_KEY === "string" &&
-          SUPABASE_URL.trim().length > 0 &&
-          SUPABASE_ANON_KEY.trim().length > 0 &&
-          /^https?:\/\//i.test(SUPABASE_URL.trim())
-        );
-      }
-
-      async function fetchOptionalLeaderboard() {
+      async function fetchTopLeaderboardRecord() {
         if (!supabaseClient) return;
         try {
           const { data, error } = await supabaseClient.from("leaderboard").select("*").limit(10);
           if (error || !Array.isArray(data) || data.length === 0) return;
 
-          const rows = data
-            .map((r) => ({
-              username: String(r.username || "کاربر"),
-              seconds: Math.max(
-                0,
-                Math.floor(
-                  Number(
-                    r.best_duration_seconds ??
-                      r.max_duration_seconds ??
-                      r.duration_seconds ??
-                      r.best_time ??
-                      0
-                  ) || 0
-                )
-              ),
-            }))
-            .sort((a, b) => b.seconds - a.seconds);
+          const topSec = data.reduce((max, row) => {
+            const val = Math.max(
+              0,
+              Math.floor(
+                Number(
+                  row.best_duration_seconds ??
+                    row.max_duration_seconds ??
+                    row.duration_seconds ??
+                    row.best_time ??
+                    0
+                ) || 0
+              )
+            );
+            return Math.max(max, val);
+          }, 0);
 
-          if (rows.length > 0) {
-            siteBestSeconds = rows[0].seconds;
-            renderStatsUI();
+          if (topSec > siteFirstRecordSeconds) {
+            siteFirstRecordSeconds = topSec;
+            renderUI();
           }
-
-          els.leaderboardBody.innerHTML = rows
-            .map(
-              (row, i) => `
-              <tr>
-                <td class="col-rank">${formatPersianNum(i + 1)}</td>
-                <td>${escapeHtml(row.username)}</td>
-                <td class="col-time mono-time">${formatDurationHMS(row.seconds)}</td>
-              </tr>
-            `
-            )
-            .join("");
-
-          els.leaderboardSection.classList.remove("hidden");
         } catch {
-          // بدون ایجاد خطای نمایشی در رابط کاربری
+          // در صورت خطا نمایش بدون اختلال ادامه می‌یابد
         }
       }
 
-      async function initOptionalSupabase() {
-        if (!isSupabaseConfigured() || !window.supabase?.createClient) return;
+      async function initSupabase() {
+        if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase?.createClient) return;
         try {
           supabaseClient = window.supabase.createClient(
             SUPABASE_URL.trim(),
@@ -743,7 +461,7 @@
           }
 
           if (hasSupabaseSession) {
-            await fetchOptionalLeaderboard();
+            await fetchTopLeaderboardRecord();
           }
         } catch {
           hasSupabaseSession = false;
@@ -751,26 +469,14 @@
       }
 
       function init() {
-        renderStatsUI();
-        els.toggleBtn.addEventListener("click", () => {
-          if (isRunning) {
-            endSession("نشست متوقف و ذخیره شد");
-          } else {
-            startSession();
-          }
-        });
-
+        renderUI();
         document.addEventListener("visibilitychange", handleVisibilityChange);
         window.addEventListener("pagehide", handlePageHide);
         window.addEventListener("pageshow", handlePageShow);
 
-        initOptionalSupabase().finally(() => {
+        initSupabase().finally(() => {
           if (document.visibilityState === "visible") {
             startSession();
-          } else {
-            isRunning = false;
-            els.statusText.textContent = "آماده شروع نشست";
-            renderTimerUI();
           }
         });
       }
